@@ -30,7 +30,7 @@ func NewUserRepository(db *gorm.DB) UserRepositoryInterface {
 func (ur *UserRepository) GetUserByEmail(ctx context.Context, email string) (*entity.UserEntity, error) {
 	modelUser := model.User{}
 
-	if err := ur.db.Where("email = ? && is_verified = ?", email, true).
+	if err := ur.db.Where("email = ? AND is_verified = ?", email, true).
 		Preload("Roles").First(&modelUser).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			err = errors.New("404")

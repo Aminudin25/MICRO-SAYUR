@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     phone VARCHAR(20) NULL,
     photo VARCHAR(255) NULL,
     address TEXT NULL,
-    lattitude VARCHAR(50) NULL,
+    latitude VARCHAR(50) NULL,
     longitude VARCHAR(50) NULL,
     is_verified BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

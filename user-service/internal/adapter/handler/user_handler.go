@@ -87,6 +87,9 @@ func (u *userHandler) SignIn(c echo.Context) error {
 	respSignin.Role = user.RoleName
 	respSignin.AccessToken = token
 
+	res.Message = "success signin"
+	res.Data = respSignin
+
 	return c.JSON(http.StatusOK, res)
 
 }

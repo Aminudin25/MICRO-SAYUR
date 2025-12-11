@@ -27,6 +27,8 @@ func SeedAdmin(db *gorm.DB) {
 		Email:      "superadmin@admin.com",
 		Password:   bytes,
 		IsVerified: true,
+		Latitude:   "",
+		Longitude:  "",
 		Roles:      []model.Role{modelRole},
 	}
 
