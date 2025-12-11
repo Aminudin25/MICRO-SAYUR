@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"log"
+	"user-service/config"
 	"user-service/internal/adapter/repository"
 	"user-service/internal/core/domain/entity"
 	"user-service/utils/conv"
@@ -14,12 +15,16 @@ type UserServiceInterface interface {
 }
 
 type userService struct {
-	userRepo repository.UserRepositoryInterface
+	userRepo   repository.UserRepositoryInterface
+	cfg        *config.Config
+	jwtService JwtServiceInterface
 }
 
-func NewUserService(userRepo repository.UserRepositoryInterface) UserServiceInterface {
+func NewUserService(userRepo repository.UserRepositoryInterface, cfg *config.Config, jwjwtService JwtServiceInterface) UserServiceInterface {
 	return &userService{
-		userRepo: userRepo,
+		userRepo:   userRepo,
+		cfg:        cfg,
+		jwtService: jwjwtService,
 	}
 }
 
@@ -35,5 +40,11 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 		return nil, "", nil
 	}
 
-	return user, "", nil
+	token, err := us.jwtService.GenerateToken(user.ID)
+	if err != nil {
+		log.Printf("SignIn: failed to generate token for user ID %d: %v", user.ID, err)
+		return nil, "", err
+	}
+
+	return user, token, nil
 }

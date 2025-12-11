@@ -36,7 +36,8 @@ func RunServer() {
 	e.Validator = customValidator
 
 	userRepo := repository.NewUserRepository(db.DB)
-	userService := service.NewUserService(userRepo)
+	jwtService := service.NewJwtService(cfg)
+	userService := service.NewUserService(userRepo, cfg, jwtService)
 	handler.NewUserHandler(e, userService)
 
 	e.GET("/api/check", func(c echo.Context) error {
