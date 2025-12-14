@@ -96,15 +96,27 @@ The application uses environment variables for configuration. Key variables incl
 
 ## Database Setup
 
-1. Create a PostgreSQL database named `micro_sayur_user`
+1. Create a PostgreSQL database named `microsayur_user`
 
-2. Run the migrations manually by executing the SQL files in `database/migrations/` in order:
-   - `000001_create_users_table.up.sql`
-   - `000002_create_roles_table.up.sql`
-   - `000003_create_user_role_table.up.sql`
-   - `000004_add_lat_long_to_users.up.sql`
+2. Run migrations using the CLI command:
+   ```bash
+   go run main.go migrate
+   ```
+   This will execute all SQL migration files in `database/migrations/` in order.
 
-3. The application will automatically run seeds on startup to populate roles.
+3. Run seeders to populate initial data:
+   ```bash
+   go run main.go seed
+   ```
+   This will create roles (Super Admin, Customer) and a default admin user.
+
+## CLI Commands
+
+The application provides several CLI commands:
+
+- `start`: Start the server
+- `migrate`: Run database migrations
+- `seed`: Run database seeders
 
 ## Running the Application
 

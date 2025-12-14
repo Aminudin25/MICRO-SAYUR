@@ -3,7 +3,6 @@ package config
 import (
 	"fmt"
 	"log"
-	"user-service/database/seeds"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -33,9 +32,6 @@ func (cfg Config) ConnectionPostgres() (*Postgres, error) {
 		log.Printf("[ConnectionPostgres-2] failed to get database instance: %v", err)
 		return nil, err
 	}
-
-	seeds.SeedRole(db)
-	seeds.SeedAdmin(db)
 
 	sqlDB.SetMaxOpenConns(cfg.PsqlDB.DBMaxOpenConns)
 	sqlDB.SetMaxIdleConns(cfg.PsqlDB.DBMaxIdleConns)
