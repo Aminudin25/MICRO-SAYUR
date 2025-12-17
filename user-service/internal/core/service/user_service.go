@@ -57,7 +57,7 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 	}
 
 	redisConn := config.NewRedisClient()
-	err = redisConn.HSet(ctx, user.Email, sessionData).Err()
+	err = redisConn.HSet(ctx, token, sessionData).Err()
 	if err != nil {
 		log.Printf("SignIn: failed to set session data in Redis for token %s: %v", token, err)
 		return nil, "", err

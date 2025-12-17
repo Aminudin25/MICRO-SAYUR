@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"user-service/config"
+	"user-service/internal/adapter/handler/response"
 
 	"github.com/labstack/echo/v4"
 )
@@ -21,17 +22,21 @@ type middlewareAdapter struct {
 func (m *middlewareAdapter) CheckToken() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
+			respErr := response.DefaultResponse{}
 			redisClient := config.NewRedisClient()
 			authHeader := c.Request().Header.Get("Authorization")
 			if authHeader == "" {
-				return echo.NewHTTPError(http.StatusUnauthorized, "missing or invalid token")
+				respErr.Message = "missing authorization headerrrrr"
+				respErr.Data = nil
+				return c.JSON(http.StatusUnauthorized, respErr)
 			}
 
 			tokenString := strings.TrimPrefix(authHeader, "Bearer ")
-
-			getSession := redisClient.HGetAll(c.Request().Context(), tokenString)
-			if getSession.Err() != nil || len(getSession.Val()) == 0 {
-				return echo.NewHTTPError(http.StatusUnauthorized, "session not found or expired")
+			getSession, err := redisClient.HGetAll(c.Request().Context(), tokenString).Result()
+			if err != nil || len(getSession) == 0 {
+				respErr.Message = "session not found or expired"
+				respErr.Data = nil
+				return c.JSON(http.StatusUnauthorized, respErr)
 			}
 			c.Set("user", getSession)
 			return next(c)
