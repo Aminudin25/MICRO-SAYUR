@@ -53,6 +53,7 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 		"email":      user.Email,
 		"logged_in":  true,
 		"created_at": time.Now().String(),
+		"token":      token,
 	}
 
 	redisConn := config.NewRedisClient()

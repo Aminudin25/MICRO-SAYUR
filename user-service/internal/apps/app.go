@@ -38,11 +38,13 @@ func RunServer() {
 	userRepo := repository.NewUserRepository(db.DB)
 	jwtService := service.NewJwtService(cfg)
 	userService := service.NewUserService(userRepo, cfg, jwtService)
-	handler.NewUserHandler(e, userService)
+	handler.NewUserHandler(e, userService, cfg)
 
 	e.GET("/api/check", func(c echo.Context) error {
 		return c.String(200, "OK")
 	})
+
+	handler.NewUserHandler(e, userService, cfg)
 
 	go func() {
 		if cfg.App.AppPort == "" {
