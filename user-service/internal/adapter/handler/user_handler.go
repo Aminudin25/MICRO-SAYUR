@@ -2,15 +2,12 @@ package handler
 
 import (
 	"net/http"
-	"user-service/config"
-	"user-service/internal/adapter"
 	"user-service/internal/adapter/handler/request"
 	"user-service/internal/adapter/handler/response"
 	"user-service/internal/core/domain/entity"
 	"user-service/internal/core/service"
 
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
 	"github.com/sirupsen/logrus"
 )
 
@@ -22,19 +19,10 @@ type userHandler struct {
 	userService service.UserServiceInterface
 }
 
-func NewUserHandler(e *echo.Echo, userService service.UserServiceInterface, cfg *config.Config) UserHandlerInterface {
+func NewUserHandler(userService service.UserServiceInterface) UserHandlerInterface {
 	userHandler := &userHandler{
 		userService: userService,
 	}
-
-	e.Use(middleware.Recover())
-	e.POST("/signin", userHandler.SignIn)
-
-	mid := adapter.NewMiddlewareAdapter(cfg)
-	adminGroup := e.Group("/admin", mid.CheckToken())
-	adminGroup.GET("/check", func(c echo.Context) error {
-		return c.String(http.StatusOK, "admin access granted")
-	})
 
 	return userHandler
 
