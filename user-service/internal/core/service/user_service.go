@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"log"
+	"time"
 	"user-service/config"
 	"user-service/internal/adapter/repository"
 	"user-service/internal/core/domain/entity"
@@ -43,6 +44,22 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 	token, err := us.jwtService.GenerateToken(user.ID)
 	if err != nil {
 		log.Printf("SignIn: failed to generate token for user ID %d: %v", user.ID, err)
+		return nil, "", err
+	}
+
+	sessionData := map[string]interface{}{
+		"user_id":    user.ID,
+		"name":       user.Name,
+		"email":      user.Email,
+		"logged_in":  true,
+		"created_at": time.Now().String(),
+		"token":      token,
+	}
+
+	redisConn := config.NewRedisClient()
+	err = redisConn.HSet(ctx, token, sessionData).Err()
+	if err != nil {
+		log.Printf("SignIn: failed to set session data in Redis for token %s: %v", token, err)
 		return nil, "", err
 	}
 

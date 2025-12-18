@@ -8,7 +8,6 @@ import (
 	"user-service/internal/core/service"
 
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
 	"github.com/sirupsen/logrus"
 )
 
@@ -20,13 +19,10 @@ type userHandler struct {
 	userService service.UserServiceInterface
 }
 
-func NewUserHandler(e *echo.Echo, userService service.UserServiceInterface) UserHandlerInterface {
+func NewUserHandler(userService service.UserServiceInterface) UserHandlerInterface {
 	userHandler := &userHandler{
 		userService: userService,
 	}
-
-	e.Use(middleware.Recover())
-	e.POST("/signin", userHandler.SignIn)
 
 	return userHandler
 
@@ -86,6 +82,7 @@ func (u *userHandler) SignIn(c echo.Context) error {
 	respSignin.Longitude = user.Longitude
 	respSignin.Role = user.RoleName
 	respSignin.AccessToken = token
+	// respSignin.Is_Verified = user.IsVerified
 
 	res.Message = "success signin"
 	res.Data = respSignin
