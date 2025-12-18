@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 	"user-service/internal/core/domain/entity"
 	"user-service/internal/core/domain/model"
 
@@ -14,11 +15,40 @@ import (
 type UserRepositoryInterface interface {
 	// Define methods for user repository
 	GetUserByEmail(ctx context.Context, email string) (*entity.UserEntity, error)
+	CreateUserAccount(ctx context.Context, req entity.UserEntity) error
 }
 
 type UserRepository struct {
 	// Add necessary fields, e.g., database connection
 	db *gorm.DB
+}
+
+// CreateUserAccount implements UserRepositoryInterface.
+func (ur *UserRepository) CreateUserAccount(ctx context.Context, req entity.UserEntity) error {
+	modelUser := model.User{
+		Name:     req.Name,
+		Email:    req.Email,
+		Password: req.Password,
+	}
+
+	if err := ur.db.Create(&modelUser).Error; err != nil {
+		fmt.Printf("CreateUserAccount: failed to create user account: %v", err)
+		return err
+	}
+
+	modelVerif := model.VerificationToken{
+		UserID:    modelUser.ID,
+		Token:     req.Token,
+		TokenType: "email_verification",
+		ExpiresAt: time.Now().Add(1 * time.Hour),
+	}
+
+	if err := ur.db.Create(&modelVerif).Error; err != nil {
+		fmt.Printf("CreateUserAccount: failed to create verification token: %v", err)
+		return err
+	}
+	return nil
+
 }
 
 func NewUserRepository(db *gorm.DB) UserRepositoryInterface {

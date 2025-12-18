@@ -203,3 +203,9 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 ## Contact
 
 For questions or support, please contact the development team.
+
+
+
+migrate create -ext sql -dir db/migrations -seq create_users_table
+
+migrate -database "postgres://postgres:postgres@localhost:5432/microsayur_user?sslmode=disable" -path database/migrations up
