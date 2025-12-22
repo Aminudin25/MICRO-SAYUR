@@ -12,11 +12,59 @@ import (
 )
 
 type UserHandlerInterface interface {
-	SignIn(ctx echo.Context) error
+	SignIn(c echo.Context) error
+	CreateUserAccount(c echo.Context) error
 }
 
 type userHandler struct {
 	userService service.UserServiceInterface
+}
+
+// CreateUserAccount implements UserHandlerInterface.
+func (u *userHandler) CreateUserAccount(c echo.Context) error {
+	var (
+		req = request.SignUpRequest{}
+		res = response.DefaultResponse{}
+		ctx = c.Request().Context()
+	)
+
+	if err = c.Bind(&req); err != nil {
+		logrus.Errorf("UserHandler - CreateUserAccount: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+
+	if err = c.Validate(req); err != nil {
+		logrus.Errorf("UserHandler - CreateUserAccount: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+
+	if req.Password != req.PasswordConfirm {
+		logrus.Errorf("UserHandler - CreateUserAccount: %s", "passwords do not match")
+		res.Message = "passwords do not match"
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+
+	reqEntity := entity.UserEntity{
+		Name:     req.Name,
+		Email:    req.Email,
+		Password: req.Password,
+	}
+
+	err = u.userService.CreateUserAccont(ctx, reqEntity)
+	if err != nil {
+		logrus.Errorf("UserHandler - CreateUserAccount - u.userService.CreateUserAccont: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusInternalServerError, res)
+	}
+	res.Message = "success create user account"
+	res.Data = res
+	return c.JSON(http.StatusCreated, res)
 }
 
 func NewUserHandler(userService service.UserServiceInterface) UserHandlerInterface {

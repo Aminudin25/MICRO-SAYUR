@@ -35,6 +35,7 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 
 	// Define all endpoints here
 	e.POST("/signin", userHandler.SignIn)
+	e.POST("/signup", userHandler.CreateUserAccount)
 
 	mid := mw.NewMiddlewareAdapter(cfg)
 	adminGroup := e.Group("/admin", mid.CheckToken())
