@@ -63,7 +63,7 @@ func (u *userHandler) CreateUserAccount(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, res)
 	}
 	res.Message = "success create user account"
-	res.Data = res
+	res.Data = nil
 	return c.JSON(http.StatusCreated, res)
 }
 
