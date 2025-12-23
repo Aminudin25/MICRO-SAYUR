@@ -25,10 +25,20 @@ type UserRepository struct {
 
 // CreateUserAccount implements UserRepositoryInterface.
 func (ur *UserRepository) CreateUserAccount(ctx context.Context, req entity.UserEntity) error {
+
+	role := model.Role{}
+	err := ur.db.Where("name = ?", "Customer").First(&role).Error
+	if err != nil {
+		fmt.Printf("CreateUserAccount: failed to find role 'Customer': %v", err)
+		return err
+	}
+
 	modelUser := model.User{
-		Name:     req.Name,
-		Email:    req.Email,
-		Password: req.Password,
+		Name:       req.Name,
+		Email:      req.Email,
+		Password:   req.Password,
+		Roles:      []model.Role{role},
+		IsVerified: false,
 	}
 
 	if err := ur.db.Create(&modelUser).Error; err != nil {
