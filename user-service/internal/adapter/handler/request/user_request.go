@@ -11,3 +11,7 @@ type SignUpRequest struct {
 	Password        string `json:"password" validate:"required,min=8"`
 	PasswordConfirm string `json:"password_confirmation" validate:"required,eqfield=Password"`
 }
+
+type ForgetPasswordRequest struct {
+	Email string `json:"email" validate:"required,email"`
+}

@@ -18,12 +18,44 @@ type UserServiceInterface interface {
 	// Define methods for user service
 	SignIn(ctx context.Context, req entity.UserEntity) (*entity.UserEntity, string, error)
 	CreateUserAccont(ctx context.Context, req entity.UserEntity) error
+	ForgetPassword(ctx context.Context, req entity.UserEntity) error
 }
 
 type userService struct {
-	userRepo   repository.UserRepositoryInterface
-	cfg        *config.Config
-	jwtService JwtServiceInterface
+	userRepo              repository.UserRepositoryInterface
+	cfg                   *config.Config
+	jwtService            JwtServiceInterface
+	verificationTokenRepo repository.VerificationTokenRepositoryInterface
+}
+
+// ForgetPassword implements [UserServiceInterface].
+func (us *userService) ForgetPassword(ctx context.Context, req entity.UserEntity) error {
+	user, err := us.userRepo.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		log.Printf("UserService: ForgetPassword by email not found %s: %v", req.Email, err)
+		return err
+	}
+
+	token := uuid.New().String()
+	reqEntity := entity.VerificationTokenEntity{
+		UserID:    user.ID,
+		Token:     token,
+		TokenType: "password_reset",
+	}
+
+	err = us.verificationTokenRepo.CreateVerificationToken(ctx, reqEntity)
+	if err != nil {
+		log.Printf("UserService: ForgetPassword update token failed for user ID %d: %v", user.ID, err)
+		return err
+	}
+	urlForgot := fmt.Sprintf("%s?token=%s", us.cfg.App.UrlForgetPassword, token)
+	messageparam := fmt.Sprintf("Click the link to reset your password: %s", urlForgot)
+	err = message.PublishMessage(req.Email, messageparam, "password_reset")
+	if err != nil {
+		log.Printf("UserService: ForgetPassword publish message failed for email %s: %v", req.Email, err)
+		return err
+	}
+	return nil
 }
 
 // CreateUserAccont implements UserServiceInterface.
@@ -52,14 +84,6 @@ func (us *userService) CreateUserAccont(ctx context.Context, req entity.UserEnti
 	}
 	return nil
 
-}
-
-func NewUserService(userRepo repository.UserRepositoryInterface, cfg *config.Config, jwjwtService JwtServiceInterface) UserServiceInterface {
-	return &userService{
-		userRepo:   userRepo,
-		cfg:        cfg,
-		jwtService: jwjwtService,
-	}
 }
 
 func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*entity.UserEntity, string, error) {
@@ -97,4 +121,13 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 	}
 
 	return user, token, nil
+}
+
+func NewUserService(userRepo repository.UserRepositoryInterface, cfg *config.Config, jwtService JwtServiceInterface, verificationTokenRepo repository.VerificationTokenRepositoryInterface) UserServiceInterface {
+	return &userService{
+		userRepo:              userRepo,
+		cfg:                   cfg,
+		jwtService:            jwtService,
+		verificationTokenRepo: verificationTokenRepo,
+	}
 }

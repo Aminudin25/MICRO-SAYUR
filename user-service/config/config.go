@@ -8,6 +8,8 @@ type App struct {
 
 	JwtSecretKey string `json:"jwt_secret_key"`
 	JwtIssuer    string `json:"jwt_issuer"`
+
+	UrlForgetPassword string `json:"url_forget_password"`
 }
 
 type PsqlDB struct {
@@ -41,6 +43,8 @@ func NewConfig() *Config {
 
 			JwtSecretKey: viper.GetString("JWT_SECRET_KEY"),
 			JwtIssuer:    viper.GetString("JWT_ISSUER"),
+
+			UrlForgetPassword: viper.GetString("URL_FORGET_PASSWORD"),
 		},
 		PsqlDB: PsqlDB{
 			Host:           viper.GetString("DATABASE_HOST"),

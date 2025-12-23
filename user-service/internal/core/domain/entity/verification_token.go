@@ -10,3 +10,7 @@ type VerificationTokenEntity struct {
 	ExpiresAt time.Time
 	User      UserEntity
 }
+
+func (VerificationTokenEntity) TableName() string {
+	return "verification_tokens"
+}

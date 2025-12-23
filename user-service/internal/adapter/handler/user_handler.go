@@ -14,10 +14,52 @@ import (
 type UserHandlerInterface interface {
 	SignIn(c echo.Context) error
 	CreateUserAccount(c echo.Context) error
+	ForgetPassword(c echo.Context) error
 }
 
 type userHandler struct {
 	userService service.UserServiceInterface
+}
+
+func (u *userHandler) ForgetPassword(c echo.Context) error {
+	var (
+		req = request.ForgetPasswordRequest{}
+		res = response.DefaultResponse{}
+		ctx = c.Request().Context()
+	)
+
+	if err = c.Bind(&req); err != nil {
+		logrus.Errorf("UserHandler - ForgetPassword: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+	if err = c.Validate(req); err != nil {
+		logrus.Errorf("UserHandler - ForgetPassword: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+	reqEntity := entity.UserEntity{
+		Email: req.Email,
+	}
+	err = u.userService.ForgetPassword(ctx, reqEntity)
+	if err != nil {
+		if err.Error() == "404" {
+			logrus.Errorf("UserHandler - ForgetPassword - u.userService.ForgetPassword: %s", "user not found")
+			res.Message = "user not found"
+			res.Data = nil
+			return c.JSON(http.StatusNotFound, res)
+		}
+
+		logrus.Errorf("UserHandler - ForgetPassword - u.userService.ForgetPassword: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusInternalServerError, res)
+	}
+	res.Message = "success send reset password link"
+	res.Data = nil
+	return c.JSON(http.StatusOK, res)
 }
 
 // CreateUserAccount implements UserHandlerInterface.

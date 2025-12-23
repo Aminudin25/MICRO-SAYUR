@@ -30,12 +30,14 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 
 	userRepo := repository.NewUserRepository(db.DB)
 	jwtService := service.NewJwtService(cfg)
-	userService := service.NewUserService(userRepo, cfg, jwtService)
+	verificationTokenRepo := repository.NewVerificationTokenRepository(db.DB)
+	userService := service.NewUserService(userRepo, cfg, jwtService, verificationTokenRepo)
 	userHandler := handler.NewUserHandler(userService)
 
 	// Define all endpoints here
 	e.POST("/signin", userHandler.SignIn)
 	e.POST("/signup", userHandler.CreateUserAccount)
+	e.POST("/forget-password", userHandler.ForgetPassword)
 
 	mid := mw.NewMiddlewareAdapter(cfg)
 	adminGroup := e.Group("/admin", mid.CheckToken())
