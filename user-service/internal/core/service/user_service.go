@@ -19,6 +19,7 @@ type UserServiceInterface interface {
 	SignIn(ctx context.Context, req entity.UserEntity) (*entity.UserEntity, string, error)
 	CreateUserAccont(ctx context.Context, req entity.UserEntity) error
 	ForgetPassword(ctx context.Context, req entity.UserEntity) error
+	VerifyToken(ctx context.Context, token string) (*entity.UserEntity, error)
 }
 
 type userService struct {
@@ -26,6 +27,46 @@ type userService struct {
 	cfg                   *config.Config
 	jwtService            JwtServiceInterface
 	verificationTokenRepo repository.VerificationTokenRepositoryInterface
+}
+
+// VerifyToken implements [UserServiceInterface].
+func (us *userService) VerifyToken(ctx context.Context, token string) (*entity.UserEntity, error) {
+	verifyToken, err := us.verificationTokenRepo.GetDataByToken(ctx, token)
+	if err != nil {
+		log.Printf("UserService: VerifyToken failed: %v", err)
+		return nil, err
+	}
+
+	user, err := us.userRepo.UpdateUserVerifiedStatus(ctx, verifyToken.UserID)
+	if err != nil {
+		log.Printf("UserService: VerifyToken failed to update user verified status: %v", err)
+		return nil, err
+	}
+
+	accessToken, err := us.jwtService.GenerateToken(user.ID)
+	if err != nil {
+		log.Printf("UserService: VerifyToken failed to generate JWT token: %v", err)
+		return nil, err
+	}
+
+	sessionData := map[string]interface{}{
+		"user_id":    user.ID,
+		"name":       user.Name,
+		"email":      user.Email,
+		"logged_in":  true,
+		"created_at": time.Now().String(),
+		"token":      token,
+	}
+
+	redisConn := config.NewRedisClient()
+	err = redisConn.HSet(ctx, accessToken, sessionData).Err()
+	if err != nil {
+		log.Printf("UserService: VerifyToken failed to set session data in Redis: %v", err)
+		return nil, err
+	}
+
+	user.Token = accessToken
+	return user, nil
 }
 
 // ForgetPassword implements [UserServiceInterface].

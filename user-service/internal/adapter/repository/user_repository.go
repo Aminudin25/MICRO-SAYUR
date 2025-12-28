@@ -16,11 +16,47 @@ type UserRepositoryInterface interface {
 	// Define methods for user repository
 	GetUserByEmail(ctx context.Context, email string) (*entity.UserEntity, error)
 	CreateUserAccount(ctx context.Context, req entity.UserEntity) error
+	UpdateUserVerifiedStatus(ctx context.Context, userID int64) (*entity.UserEntity, error)
 }
 
 type UserRepository struct {
 	// Add necessary fields, e.g., database connection
 	db *gorm.DB
+}
+
+// UpdateUserVerifiedStatus implements [UserRepositoryInterface].
+func (ur *UserRepository) UpdateUserVerifiedStatus(ctx context.Context, userID int64) (*entity.UserEntity, error) {
+	modelUser := model.User{}
+	if err := ur.db.Where("id = ?", userID).Preload("Roles").First(&modelUser).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errors.New("404")
+			log.Printf("UserRepository: UpdateUserVerifiedStatus user with ID %d not found: %v", userID, err)
+			return nil, err
+		}
+		fmt.Printf("UpdateUserVerifiedStatus: failed to find user by ID %d: %v", userID, err)
+		return nil, err
+	}
+
+	modelUser.IsVerified = true
+	if err := ur.db.Save(&modelUser).Error; err != nil {
+		fmt.Printf("UpdateUserVerifiedStatus: failed to update user verified status for ID %d: %v", userID, err)
+		return nil, err
+	}
+
+	userEntity := entity.UserEntity{
+		ID:         modelUser.ID,
+		Name:       modelUser.Name,
+		Email:      modelUser.Email,
+		RoleName:   modelUser.Roles[0].Name,
+		Address:    modelUser.Address,
+		Latitude:   modelUser.Latitude,
+		Longitude:  modelUser.Longitude,
+		Phone:      modelUser.Phone,
+		Photo:      modelUser.Photo,
+		IsVerified: modelUser.IsVerified,
+	}
+
+	return &userEntity, nil
 }
 
 // CreateUserAccount implements UserRepositoryInterface.

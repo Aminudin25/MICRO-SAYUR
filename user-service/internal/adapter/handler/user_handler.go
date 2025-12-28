@@ -15,10 +15,63 @@ type UserHandlerInterface interface {
 	SignIn(c echo.Context) error
 	CreateUserAccount(c echo.Context) error
 	ForgetPassword(c echo.Context) error
+	VerifyAccount(c echo.Context) error
 }
 
 type userHandler struct {
 	userService service.UserServiceInterface
+}
+
+// VerifyToken implements [UserHandlerInterface].
+func (u *userHandler) VerifyAccount(c echo.Context) error {
+	var (
+		resp       = response.DefaultResponse{}
+		respSignin = response.SigningResponse{}
+		ctx        = c.Request().Context()
+	)
+
+	tokenString := c.QueryParam("token")
+	if tokenString == "" {
+		logrus.Errorf("UserHandler - VerifyAccount: %s", "token is required")
+		resp.Message = "token is required"
+		resp.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, resp)
+	}
+
+	user, err := u.userService.VerifyToken(ctx, tokenString)
+	if err != nil {
+		if err.Error() == "404" {
+			logrus.Errorf("UserHandler - VerifyAccount - u.userService.VerifyToken: %s", "token not found")
+			resp.Message = "User not found"
+			resp.Data = nil
+			return c.JSON(http.StatusNotFound, resp)
+		}
+
+		if err.Error() == "401" {
+			logrus.Errorf("UserHandler - VerifyAccount - u.userService.VerifyToken: %s", "token expired")
+			resp.Message = "token expired"
+			resp.Data = nil
+			return c.JSON(http.StatusUnauthorized, resp)
+		}
+
+		logrus.Errorf("UserHandler - VerifyAccount - u.userService.VerifyToken: %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusInternalServerError, resp)
+	}
+
+	respSignin.ID = user.ID
+	respSignin.Name = user.Name
+	respSignin.Email = user.Email
+	respSignin.Phone = user.Phone
+	respSignin.Latitude = user.Latitude
+	respSignin.Longitude = user.Longitude
+	respSignin.Role = user.RoleName
+	respSignin.AccessToken = user.Token
+
+	resp.Message = "success verify account"
+	resp.Data = respSignin
+	return c.JSON(http.StatusOK, resp)
 }
 
 func (u *userHandler) ForgetPassword(c echo.Context) error {
