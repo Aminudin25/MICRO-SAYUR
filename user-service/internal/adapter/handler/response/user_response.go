@@ -11,3 +11,7 @@ type SigningResponse struct {
 	Is_Verified bool   `json:"is_verified"`
 	AccessToken string `json:"access_token"`
 }
+
+type TokenResponse struct {
+	Token string `json:"token"`
+}

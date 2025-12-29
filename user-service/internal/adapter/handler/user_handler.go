@@ -16,10 +16,79 @@ type UserHandlerInterface interface {
 	CreateUserAccount(c echo.Context) error
 	ForgetPassword(c echo.Context) error
 	VerifyAccount(c echo.Context) error
+	UpdatePassword(c echo.Context) error
 }
 
 type userHandler struct {
 	userService service.UserServiceInterface
+}
+
+// UpdatePassword implements UserHandlerInterface.
+func (u *userHandler) UpdatePassword(c echo.Context) error {
+	var (
+		resp = response.DefaultResponse{}
+		req  = request.UpdatePasswordRequest{}
+		ctx  = c.Request().Context()
+	)
+
+	tokenString := c.QueryParam("token")
+	if tokenString == "" {
+		logrus.Errorf("UserHandler - UpdatePassword: %s", "token is required")
+		resp.Message = "token is required"
+		resp.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, resp)
+	}
+
+	if err := c.Bind(&req); err != nil {
+		logrus.Errorf("UserHandler - UpdatePassword: %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	if err = c.Validate(req); err != nil {
+		logrus.Errorf("UserHandler - UpdatePassword: %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, resp)
+	}
+
+	if req.PasswordNew != req.PasswordConfirm {
+		logrus.Errorf("UserHandler - UpdatePassword: %v", err)
+		resp.Message = "new password and confirm password does not match"
+		resp.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, resp)
+	}
+
+	reqEntity := entity.UserEntity{
+		Password: req.Password,
+		Token:    tokenString,
+	}
+
+	err = u.userService.UpdatePasswordByID(ctx, reqEntity)
+	if err != nil {
+		logrus.Errorf("[UserHandler-5] UpdatePassword: %v", err)
+		if err.Error() == "404" {
+			resp.Message = "User not found"
+			resp.Data = nil
+			return c.JSON(http.StatusNotFound, resp)
+		}
+
+		if err.Error() == "401" {
+			resp.Message = "Token expired or invalid"
+			resp.Data = nil
+			return c.JSON(http.StatusNotFound, resp)
+		}
+
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusInternalServerError, resp)
+	}
+
+	resp.Message = "Success updated password"
+	resp.Data = nil
+
+	return c.JSON(http.StatusOK, resp)
 }
 
 // VerifyToken implements [UserHandlerInterface].
@@ -76,9 +145,10 @@ func (u *userHandler) VerifyAccount(c echo.Context) error {
 
 func (u *userHandler) ForgetPassword(c echo.Context) error {
 	var (
-		req = request.ForgetPasswordRequest{}
-		res = response.DefaultResponse{}
-		ctx = c.Request().Context()
+		req      = request.ForgetPasswordRequest{}
+		res      = response.DefaultResponse{}
+		resToken = response.TokenResponse{}
+		ctx      = c.Request().Context()
 	)
 
 	if err = c.Bind(&req); err != nil {
@@ -96,7 +166,7 @@ func (u *userHandler) ForgetPassword(c echo.Context) error {
 	reqEntity := entity.UserEntity{
 		Email: req.Email,
 	}
-	err = u.userService.ForgetPassword(ctx, reqEntity)
+	newToken, err := u.userService.ForgetPassword(ctx, reqEntity)
 	if err != nil {
 		if err.Error() == "404" {
 			logrus.Errorf("UserHandler - ForgetPassword - u.userService.ForgetPassword: %s", "user not found")
@@ -110,8 +180,11 @@ func (u *userHandler) ForgetPassword(c echo.Context) error {
 		res.Data = nil
 		return c.JSON(http.StatusInternalServerError, res)
 	}
+
+	resToken.Token = newToken
+
 	res.Message = "success send reset password link"
-	res.Data = nil
+	res.Data = resToken
 	return c.JSON(http.StatusOK, res)
 }
 

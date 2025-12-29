@@ -37,7 +37,7 @@ func (v *verificationTokenRepository) GetDataByToken(ctx context.Context, token 
 	}
 
 	currentTime := time.Now()
-	if currentTime.After(modelToken.ExpiresAt) {
+	if currentTime.Before(modelToken.ExpiresAt) {
 		err := errors.New("401")
 		log.Printf("VerificationTokenRepository: GetDataByToken token expired: %v", err)
 		return nil, err

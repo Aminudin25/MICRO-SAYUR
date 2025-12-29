@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -18,8 +19,9 @@ type UserServiceInterface interface {
 	// Define methods for user service
 	SignIn(ctx context.Context, req entity.UserEntity) (*entity.UserEntity, string, error)
 	CreateUserAccont(ctx context.Context, req entity.UserEntity) error
-	ForgetPassword(ctx context.Context, req entity.UserEntity) error
+	ForgetPassword(ctx context.Context, req entity.UserEntity) (string, error)
 	VerifyToken(ctx context.Context, token string) (*entity.UserEntity, error)
+	UpdatePasswordByID(ctx context.Context, req entity.UserEntity) error
 }
 
 type userService struct {
@@ -27,6 +29,39 @@ type userService struct {
 	cfg                   *config.Config
 	jwtService            JwtServiceInterface
 	verificationTokenRepo repository.VerificationTokenRepositoryInterface
+}
+
+// UpdatePasswordByID implements UserServiceInterface.
+func (us *userService) UpdatePasswordByID(ctx context.Context, req entity.UserEntity) error {
+	token, err := us.verificationTokenRepo.GetDataByToken(ctx, req.Token)
+	if err != nil {
+		log.Printf("[UserService-1] UpdatePassword: %v", err)
+		return err
+	}
+
+	if token.TokenType != "reset_password" {
+		err = errors.New("401")
+		log.Printf("[UserService-2] UpdatePassword: %v", err)
+		return err
+	}
+
+	password, err := conv.HashPassword(req.Password)
+	if err != nil {
+		log.Printf("[UserService-3] UpdatePassword: %v", err)
+		return err
+	}
+
+	req.Password = password
+	req.ID = token.UserID
+
+	err = us.userRepo.UpdatePasswordByID(ctx, req)
+	if err != nil {
+		log.Printf("[UserService-4] UpdatePassword: %v", err)
+		return nil
+	}
+
+	return nil
+
 }
 
 // VerifyToken implements [UserServiceInterface].
@@ -59,7 +94,7 @@ func (us *userService) VerifyToken(ctx context.Context, token string) (*entity.U
 	}
 
 	redisConn := config.NewRedisClient()
-	err = redisConn.HSet(ctx, accessToken, sessionData).Err()
+	err = redisConn.Set(ctx, token, sessionData, time.Hour*23).Err()
 	if err != nil {
 		log.Printf("UserService: VerifyToken failed to set session data in Redis: %v", err)
 		return nil, err
@@ -70,33 +105,33 @@ func (us *userService) VerifyToken(ctx context.Context, token string) (*entity.U
 }
 
 // ForgetPassword implements [UserServiceInterface].
-func (us *userService) ForgetPassword(ctx context.Context, req entity.UserEntity) error {
+func (us *userService) ForgetPassword(ctx context.Context, req entity.UserEntity) (string, error) {
 	user, err := us.userRepo.GetUserByEmail(ctx, req.Email)
 	if err != nil {
 		log.Printf("UserService: ForgetPassword by email not found %s: %v", req.Email, err)
-		return err
+		return "", err
 	}
 
 	token := uuid.New().String()
 	reqEntity := entity.VerificationTokenEntity{
 		UserID:    user.ID,
 		Token:     token,
-		TokenType: "password_reset",
+		TokenType: "reset_password",
 	}
 
 	err = us.verificationTokenRepo.CreateVerificationToken(ctx, reqEntity)
 	if err != nil {
 		log.Printf("UserService: ForgetPassword update token failed for user ID %d: %v", user.ID, err)
-		return err
+		return "", err
 	}
 	urlForgot := fmt.Sprintf("%s?token=%s", us.cfg.App.UrlForgetPassword, token)
 	messageparam := fmt.Sprintf("Click the link to reset your password: %s", urlForgot)
 	err = message.PublishMessage(req.Email, messageparam, "password_reset")
 	if err != nil {
 		log.Printf("UserService: ForgetPassword publish message failed for email %s: %v", req.Email, err)
-		return err
+		return "", err
 	}
-	return nil
+	return token, nil
 }
 
 // CreateUserAccont implements UserServiceInterface.
@@ -135,8 +170,9 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 	}
 
 	if checkPass := conv.CheckPasswordHash(req.Password, user.Password); !checkPass {
+		err = errors.New("password is incorrect")
 		log.Printf("SignIn: invalid password for email %s", req.Email)
-		return nil, "", nil
+		return nil, "", err
 	}
 
 	token, err := us.jwtService.GenerateToken(user.ID)
@@ -152,10 +188,11 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 		"logged_in":  true,
 		"created_at": time.Now().String(),
 		"token":      token,
+		"role_name":  user.RoleName,
 	}
 
 	redisConn := config.NewRedisClient()
-	err = redisConn.HSet(ctx, token, sessionData).Err()
+	err = redisConn.Set(ctx, token, sessionData, time.Hour*23).Err()
 	if err != nil {
 		log.Printf("SignIn: failed to set session data in Redis for token %s: %v", token, err)
 		return nil, "", err

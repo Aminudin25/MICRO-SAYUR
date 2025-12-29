@@ -39,6 +39,7 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	e.POST("/signup", userHandler.CreateUserAccount)
 	e.POST("/forget-password", userHandler.ForgetPassword)
 	e.GET("/verify-account", userHandler.VerifyAccount)
+	e.PUT("/update-password", userHandler.UpdatePassword)
 
 	mid := mw.NewMiddlewareAdapter(cfg)
 	adminGroup := e.Group("/admin", mid.CheckToken())

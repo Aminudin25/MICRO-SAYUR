@@ -17,11 +17,35 @@ type UserRepositoryInterface interface {
 	GetUserByEmail(ctx context.Context, email string) (*entity.UserEntity, error)
 	CreateUserAccount(ctx context.Context, req entity.UserEntity) error
 	UpdateUserVerifiedStatus(ctx context.Context, userID int64) (*entity.UserEntity, error)
+	UpdatePasswordByID(ctx context.Context, req entity.UserEntity) error
 }
 
 type UserRepository struct {
 	// Add necessary fields, e.g., database connection
 	db *gorm.DB
+}
+
+// UpdatePasswordByID implements UserRepositoryInterface.
+func (ur *UserRepository) UpdatePasswordByID(ctx context.Context, req entity.UserEntity) error {
+
+	modelUser := model.User{}
+	if err := ur.db.Where("id = ?", req.ID).First(&modelUser).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errors.New("404")
+			log.Printf("UserRepository[1]: UpdatePasswordByID user with ID %d not found: %v", req.ID, err)
+			return err
+		}
+		fmt.Printf("UpdatePasswordByID: failed to find user by ID %d: %v", req.ID, err)
+		return err
+	}
+
+	modelUser.Password = req.Password
+	if err := ur.db.Save(&modelUser).Error; err != nil {
+		fmt.Printf("UpdatePasswordByID: failed to update password for user ID %d: %v", req.ID, err)
+		return err
+	}
+
+	return nil
 }
 
 // UpdateUserVerifiedStatus implements [UserRepositoryInterface].
