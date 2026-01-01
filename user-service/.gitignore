@@ -49,3 +49,43 @@ Thumbs.db
 *.db
 *.sqlite
 *.sqlite3
+
+# Go development tools
+.air.toml
+golangci-lint
+.golangci.yml
+.golangci.toml
+
+# Air live reload
+tmp/
+
+# GoLand IDE
+.idea/*.iws
+.idea/*.iml
+.idea/*.ipr
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries
+.idea/libraries
+.idea/goalong
+
+# Local configuration overrides
+.env.local
+.env.*.local
+
+# Build artifacts
+user-service
+*.exe
+
+# Documentation build
+docs/_build/
+
+# Docker
+Dockerfile.local
+docker-compose.override.yml
+
+# SSL certificates (if any)
+*.pem
+*.key
+*.crt
