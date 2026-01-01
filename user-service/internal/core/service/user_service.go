@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -22,6 +23,7 @@ type UserServiceInterface interface {
 	ForgetPassword(ctx context.Context, req entity.UserEntity) (string, error)
 	VerifyToken(ctx context.Context, token string) (*entity.UserEntity, error)
 	UpdatePasswordByID(ctx context.Context, req entity.UserEntity) error
+	GetUserByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
 }
 
 type userService struct {
@@ -29,6 +31,11 @@ type userService struct {
 	cfg                   *config.Config
 	jwtService            JwtServiceInterface
 	verificationTokenRepo repository.VerificationTokenRepositoryInterface
+}
+
+// GetUserByID implements [UserServiceInterface].
+func (us *userService) GetUserByID(ctx context.Context, userID int64) (*entity.UserEntity, error) {
+	return us.userRepo.GetUserByID(ctx, userID)
 }
 
 // UpdatePasswordByID implements UserServiceInterface.
@@ -93,8 +100,15 @@ func (us *userService) VerifyToken(ctx context.Context, token string) (*entity.U
 		"token":      token,
 	}
 
+	// Marshal session data to JSON bytes for Redis storage
+	sessionDataBytes, err := json.Marshal(sessionData)
+	if err != nil {
+		log.Printf("UserService: VerifyToken failed to marshal session data: %v", err)
+		return nil, err
+	}
+
 	redisConn := config.NewRedisClient()
-	err = redisConn.Set(ctx, token, sessionData, time.Hour*23).Err()
+	err = redisConn.Set(ctx, token, sessionDataBytes, time.Hour*23).Err()
 	if err != nil {
 		log.Printf("UserService: VerifyToken failed to set session data in Redis: %v", err)
 		return nil, err
@@ -191,8 +205,15 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 		"role_name":  user.RoleName,
 	}
 
+	// Marshal session data to JSON bytes for Redis storage
+	sessionDataBytes, err := json.Marshal(sessionData)
+	if err != nil {
+		log.Printf("SignIn: failed to marshal session data: %v", err)
+		return nil, "", err
+	}
+
 	redisConn := config.NewRedisClient()
-	err = redisConn.Set(ctx, token, sessionData, time.Hour*23).Err()
+	err = redisConn.Set(ctx, token, sessionDataBytes, time.Hour*23).Err()
 	if err != nil {
 		log.Printf("SignIn: failed to set session data in Redis for token %s: %v", token, err)
 		return nil, "", err

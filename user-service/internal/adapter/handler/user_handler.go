@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"user-service/internal/adapter/handler/request"
 	"user-service/internal/adapter/handler/response"
@@ -8,6 +9,7 @@ import (
 	"user-service/internal/core/service"
 
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/gommon/log"
 	"github.com/sirupsen/logrus"
 )
 
@@ -17,10 +19,67 @@ type UserHandlerInterface interface {
 	ForgetPassword(c echo.Context) error
 	VerifyAccount(c echo.Context) error
 	UpdatePassword(c echo.Context) error
+	GetProfile(c echo.Context) error
 }
 
 type userHandler struct {
 	userService service.UserServiceInterface
+}
+
+// GetProfile implements [UserHandlerInterface].
+func (u *userHandler) GetProfile(c echo.Context) error {
+	var (
+		resp    = response.DefaultResponse{}
+		data    = response.GetProfileResponse{}
+		ctx     = c.Request().Context()
+		jwtData = entity.JwtUserData{}
+	)
+
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("UserHandler[1] GetProfile : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusNotFound, resp)
+	}
+
+	err := json.Unmarshal([]byte(user), &jwtData)
+	if err != nil {
+		log.Errorf("UserHandler[2] GetProfile : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	userID := jwtData.UserID
+
+	userData, err := u.userService.GetUserByID(ctx, userID)
+	if err != nil {
+		log.Errorf("UserHandler[3] GetProfile : %v", err)
+		if err.Error() == "404" {
+			resp.Message = "User not found"
+			resp.Data = nil
+			return c.JSON(http.StatusBadRequest, resp)
+		}
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	data.ID = userData.ID
+	data.Name = userData.Name
+	data.Email = userData.Email
+	data.Address = userData.Address
+	data.Phone = userData.Phone
+	data.Photo = userData.Photo
+	data.Latitude = userData.Latitude
+	data.Longitude = userData.Longitude
+	data.Role = userData.RoleName
+
+	resp.Message = "success"
+	resp.Data = data
+	return c.JSON(http.StatusOK, resp)
+
 }
 
 // UpdatePassword implements UserHandlerInterface.
@@ -298,7 +357,7 @@ func (u *userHandler) SignIn(c echo.Context) error {
 	respSignin.Longitude = user.Longitude
 	respSignin.Role = user.RoleName
 	respSignin.AccessToken = token
-	// respSignin.Is_Verified = user.IsVerified
+	respSignin.Is_Verified = user.IsVerified
 
 	res.Message = "success signin"
 	res.Data = respSignin

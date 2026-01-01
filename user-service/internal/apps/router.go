@@ -41,13 +41,16 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	e.GET("/verify-account", userHandler.VerifyAccount)
 	e.PUT("/update-password", userHandler.UpdatePassword)
 
-	mid := mw.NewMiddlewareAdapter(cfg)
+	e.GET("/api/check", func(c echo.Context) error {
+		return c.String(200, "OK")
+	})
+
+	// define all endpoints admin here
+	mid := mw.NewMiddlewareAdapter(cfg, jwtService)
 	adminGroup := e.Group("/admin", mid.CheckToken())
 	adminGroup.GET("/check", func(c echo.Context) error {
 		return c.String(http.StatusOK, "admin access granted")
 	})
+	adminGroup.GET("/profile", userHandler.GetProfile)
 
-	e.GET("/api/check", func(c echo.Context) error {
-		return c.String(200, "OK")
-	})
 }
