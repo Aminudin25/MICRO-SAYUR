@@ -96,7 +96,7 @@ func (us *userService) VerifyToken(ctx context.Context, token string) (*entity.U
 		"name":       user.Name,
 		"email":      user.Email,
 		"logged_in":  true,
-		"created_at": time.Now().String(),
+		"created_at": time.Now().Format(time.RFC3339),
 		"token":      token,
 	}
 
@@ -200,7 +200,7 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 		"name":       user.Name,
 		"email":      user.Email,
 		"logged_in":  true,
-		"created_at": time.Now().String(),
+		"created_at": time.Now().Format(time.RFC3339),
 		"token":      token,
 		"role_name":  user.RoleName,
 	}
