@@ -51,11 +51,11 @@ logs/
 *.exe
 main
 service
-user-service
-auth-service
-product-service
-order-service
-payment-service
+# user-service
+# auth-service
+# product-service
+# order-service
+# payment-service
 
 # Temporary files
 *.tmp
