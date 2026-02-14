@@ -294,14 +294,7 @@ func (u *userHandler) CreateUserAccount(c echo.Context) error {
 	return c.JSON(http.StatusCreated, res)
 }
 
-func NewUserHandler(userService service.UserServiceInterface) UserHandlerInterface {
-	userHandler := &userHandler{
-		userService: userService,
-	}
 
-	return userHandler
-
-}
 
 var err error
 
@@ -363,5 +356,14 @@ func (u *userHandler) SignIn(c echo.Context) error {
 	res.Data = respSignin
 
 	return c.JSON(http.StatusOK, res)
+
+}
+
+func NewUserHandler(userService service.UserServiceInterface) UserHandlerInterface {
+	userHandler := &userHandler{
+		userService: userService,
+	}
+
+	return userHandler
 
 }

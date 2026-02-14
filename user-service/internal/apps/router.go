@@ -6,6 +6,7 @@ import (
 	"user-service/internal/adapter/handler"
 	mw "user-service/internal/adapter/middleware"
 	"user-service/internal/adapter/repository"
+	"user-service/internal/adapter/storage"
 	"user-service/internal/core/service"
 	"user-service/utils/validator"
 
@@ -24,15 +25,23 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	e.Use(middleware.Recover())
 	e.Group("/api")
 
+	// Setup custom validator
 	customValidator := validator.NewValidator()
 	en.RegisterDefaultTranslations(customValidator.Validator, customValidator.Translator)
 	e.Validator = customValidator
 
+	// Initialize repositories
 	userRepo := repository.NewUserRepository(db.DB)
-	jwtService := service.NewJwtService(cfg)
 	verificationTokenRepo := repository.NewVerificationTokenRepository(db.DB)
+	
+	// Initialize services
+	jwtService := service.NewJwtService(cfg)
+	storageService := storage.NewSupabase(cfg)
 	userService := service.NewUserService(userRepo, cfg, jwtService, verificationTokenRepo)
+
+	// Initialize handlers
 	userHandler := handler.NewUserHandler(userService)
+	uploadImageHandler := handler.NewUploadImage(e, userService, cfg, storageService, jwtService)
 
 	// Define all endpoints here
 	e.POST("/signin", userHandler.SignIn)
@@ -45,12 +54,14 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 		return c.String(200, "OK")
 	})
 
-	// define all endpoints admin here
+	// define all endpoints auth here
 	mid := mw.NewMiddlewareAdapter(cfg, jwtService)
-	adminGroup := e.Group("/admin", mid.CheckToken())
+	adminGroup := e.Group("/auth", mid.CheckToken())
 	adminGroup.GET("/check", func(c echo.Context) error {
 		return c.String(http.StatusOK, "admin access granted")
 	})
+	
 	adminGroup.GET("/profile", userHandler.GetProfile)
+	adminGroup.POST("/profile/upload-image", uploadImageHandler.UploadImage)
 
 }
