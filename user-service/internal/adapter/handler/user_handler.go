@@ -2,7 +2,9 @@ package handler
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"strconv"
 	"user-service/internal/adapter/handler/request"
 	"user-service/internal/adapter/handler/response"
 	"user-service/internal/core/domain/entity"
@@ -20,10 +22,86 @@ type UserHandlerInterface interface {
 	VerifyAccount(c echo.Context) error
 	UpdatePassword(c echo.Context) error
 	GetProfile(c echo.Context) error
+	UpdateProfile(c echo.Context) error
 }
 
 type userHandler struct {
 	userService service.UserServiceInterface
+}
+
+// UpdateProfile implements [UserHandlerInterface].
+func (u *userHandler) UpdateProfile(c echo.Context) error {
+	var (
+		resp    = response.DefaultResponse{}
+		req     = request.UpdateProfileRequest{}
+		ctx     = c.Request().Context()
+		jwtData = entity.JwtUserData{}
+	)
+
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("UserHandler[1] UpdateProfile : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusNotFound, resp)
+	}
+
+	err := json.Unmarshal([]byte(user), &jwtData)
+	if err != nil {
+		log.Errorf("UserHandler[2] UpdateProfile : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	if err := c.Bind(&req); err != nil {
+		log.Errorf("UserHandler[3] UpdateProfile : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	if err = c.Validate(req); err != nil {
+		log.Errorf("UserHandler[4] UpdateProfile : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, resp)
+	}
+
+	// Convert latitude and longitude to string
+	// 12.423 => 12.42
+	latString := strconv.FormatFloat(req.Latitude, 'g', -1, 64)
+	lngString := strconv.FormatFloat(req.Longitude, 'g', -1, 64)
+	phoneString := fmt.Sprintf("%d", req.Phone)
+
+	reqEntity := entity.UserEntity{
+		ID:        jwtData.UserID,
+		Name:      req.Name,
+		Email:     req.Email,
+		Address:   req.Address,
+		Latitude:  latString,
+		Longitude: lngString,
+		Phone:     phoneString,
+		Photo:     req.Photo,
+	}
+
+	err = u.userService.UpdateDataProfile(ctx, reqEntity)
+	if err != nil {
+		log.Errorf("UserHandler[5] UpdateProfile : %v", err)
+		if err.Error() == "404" {
+			resp.Message = "User not found"
+			resp.Data = nil
+			return c.JSON(http.StatusNotFound, resp)
+		}
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusInternalServerError, resp)
+	}
+
+	resp.Message = "Success updated profile"
+	resp.Data = nil
+	return c.JSON(http.StatusOK, resp)
+
 }
 
 // GetProfile implements [UserHandlerInterface].
@@ -293,8 +371,6 @@ func (u *userHandler) CreateUserAccount(c echo.Context) error {
 	res.Data = nil
 	return c.JSON(http.StatusCreated, res)
 }
-
-
 
 var err error
 

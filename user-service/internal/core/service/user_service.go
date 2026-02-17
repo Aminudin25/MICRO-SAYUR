@@ -24,6 +24,7 @@ type UserServiceInterface interface {
 	VerifyToken(ctx context.Context, token string) (*entity.UserEntity, error)
 	UpdatePasswordByID(ctx context.Context, req entity.UserEntity) error
 	GetUserByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
+	UpdateDataProfile(ctx context.Context, req entity.UserEntity) error
 }
 
 type userService struct {
@@ -31,6 +32,11 @@ type userService struct {
 	cfg                   *config.Config
 	jwtService            JwtServiceInterface
 	verificationTokenRepo repository.VerificationTokenRepositoryInterface
+}
+
+// UpdateDataProfile implements [UserServiceInterface].
+func (us *userService) UpdateDataProfile(ctx context.Context, req entity.UserEntity) error {
+	return us.userRepo.UpdateDataProfile(ctx, req)
 }
 
 // GetUserByID implements [UserServiceInterface].

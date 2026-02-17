@@ -19,11 +19,40 @@ type UserRepositoryInterface interface {
 	UpdateUserVerifiedStatus(ctx context.Context, userID int64) (*entity.UserEntity, error)
 	UpdatePasswordByID(ctx context.Context, req entity.UserEntity) error
 	GetUserByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
+	UpdateDataProfile(ctx context.Context, req entity.UserEntity) error
 }
 
 type UserRepository struct {
 	// Add necessary fields, e.g., database connection
 	db *gorm.DB
+}
+
+// UpdateDataProfile implements [UserRepositoryInterface].
+func (ur *UserRepository) UpdateDataProfile(ctx context.Context, req entity.UserEntity) error {
+	modelUser := model.User{}
+	if err := ur.db.Where("id = ?", req.ID).First(&modelUser).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errors.New("404")
+			log.Printf("UserRepository[1]: UpdateDataProfile user with ID %d not found: %v", req.ID,
+				err)
+			return err
+		}
+		fmt.Printf("UpdateDataProfile: failed to find user by ID %d: %v", req.ID, err)
+		return err
+	}
+	modelUser.Name = req.Name
+	modelUser.Email = req.Email
+	modelUser.Address = req.Address
+	modelUser.Latitude = req.Latitude
+	modelUser.Longitude = req.Longitude
+	modelUser.Phone = req.Phone
+	modelUser.Photo = req.Photo
+
+	if err := ur.db.Save(&modelUser).Error; err != nil {
+		fmt.Printf("UpdateDataProfile: failed to update user profile for ID %d: %v", req.ID, err)
+		return err
+	}
+	return nil
 }
 
 // GetUserByID implements [UserRepositoryInterface].
@@ -150,12 +179,6 @@ func (ur *UserRepository) CreateUserAccount(ctx context.Context, req entity.User
 
 }
 
-func NewUserRepository(db *gorm.DB) UserRepositoryInterface {
-	return &UserRepository{
-		db: db,
-	}
-}
-
 func (ur *UserRepository) GetUserByEmail(ctx context.Context, email string) (*entity.UserEntity, error) {
 	modelUser := model.User{}
 
@@ -186,4 +209,10 @@ func (ur *UserRepository) GetUserByEmail(ctx context.Context, email string) (*en
 
 	return &userEntity, nil
 
+}
+
+func NewUserRepository(db *gorm.DB) UserRepositoryInterface {
+	return &UserRepository{
+		db: db,
+	}
 }

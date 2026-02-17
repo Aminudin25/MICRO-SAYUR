@@ -33,7 +33,7 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db.DB)
 	verificationTokenRepo := repository.NewVerificationTokenRepository(db.DB)
-	
+
 	// Initialize services
 	jwtService := service.NewJwtService(cfg)
 	storageService := storage.NewSupabase(cfg)
@@ -56,12 +56,15 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 
 	// define all endpoints auth here
 	mid := mw.NewMiddlewareAdapter(cfg, jwtService)
-	adminGroup := e.Group("/auth", mid.CheckToken())
+	adminGroup := e.Group("/admin", mid.CheckToken())
+	adminGroup.GET("/profile", userHandler.GetProfile)
 	adminGroup.GET("/check", func(c echo.Context) error {
 		return c.String(http.StatusOK, "admin access granted")
 	})
-	
-	adminGroup.GET("/profile", userHandler.GetProfile)
-	adminGroup.POST("/profile/upload-image", uploadImageHandler.UploadImage)
+
+	// define all endpoints auth here
+	authGroup := e.Group("/auth", mid.CheckToken())
+	authGroup.POST("/profile/upload-image", uploadImageHandler.UploadImage)
+	authGroup.PUT("/profile", userHandler.UpdateProfile)
 
 }
