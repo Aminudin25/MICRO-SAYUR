@@ -50,7 +50,7 @@ logs/
 # Go binaries
 *.exe
 main
-service
+/service
 # user-service
 # auth-service
 # product-service

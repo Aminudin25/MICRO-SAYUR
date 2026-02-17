@@ -33,15 +33,18 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db.DB)
 	verificationTokenRepo := repository.NewVerificationTokenRepository(db.DB)
+	roleRepo := repository.NewRoleRepository(db.DB)
 
 	// Initialize services
 	jwtService := service.NewJwtService(cfg)
 	storageService := storage.NewSupabase(cfg)
 	userService := service.NewUserService(userRepo, cfg, jwtService, verificationTokenRepo)
+	roleService := service.NewRoleService(roleRepo)
 
 	// Initialize handlers
 	userHandler := handler.NewUserHandler(userService)
 	uploadImageHandler := handler.NewUploadImage(e, userService, cfg, storageService, jwtService)
+	roleHandler := handler.NewRoleHandler(roleService, jwtService, cfg)
 
 	// Define all endpoints here
 	e.POST("/signin", userHandler.SignIn)
@@ -57,10 +60,15 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	// define all endpoints auth here
 	mid := mw.NewMiddlewareAdapter(cfg, jwtService)
 	adminGroup := e.Group("/admin", mid.CheckToken())
-	adminGroup.GET("/profile", userHandler.GetProfile)
 	adminGroup.GET("/check", func(c echo.Context) error {
 		return c.String(http.StatusOK, "admin access granted")
 	})
+	adminGroup.GET("/profile", userHandler.GetProfile)
+	adminGroup.GET("/roles", roleHandler.GetAllRoles)
+	adminGroup.GET("/roles/:id", roleHandler.GetRoleByID)
+	adminGroup.POST("/roles", roleHandler.CreateRole)
+	adminGroup.PUT("/roles/:id", roleHandler.UpdateRole)
+	adminGroup.DELETE("/roles/:id", roleHandler.DeleteRole)
 
 	// define all endpoints auth here
 	authGroup := e.Group("/auth", mid.CheckToken())
