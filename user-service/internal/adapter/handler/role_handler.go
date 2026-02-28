@@ -35,15 +35,38 @@ func (r *roleHandler) CreateRole(c echo.Context) error {
 		ctx  = c.Request().Context()
 	)
 
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("[RoleHandler-1] CreateRole : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusNotFound, resp)
+	}
+
+	err := json.Unmarshal([]byte(user), &jwtData)
+	if err != nil {
+		log.Errorf("[RoleHandler-2] CreateRole : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	if jwtData.RoleName != "Super Admin" {
+		log.Errorf("[RoleHandler-3] CreateRole : %s", "user does not have permission to create role")
+		resp.Message = "You do not have permission to create role"
+		resp.Data = nil
+		return c.JSON(http.StatusForbidden, resp)
+	}
+
 	if err := c.Bind(&req); err != nil {
-		log.Errorf("[RoleHandler-1] Create : %v", err)
+		log.Errorf("[RoleHandler-3] Create : %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
 		return c.JSON(http.StatusUnprocessableEntity, resp)
 	}
 
 	if err := c.Validate(&req); err != nil {
-		log.Errorf("[RoleHandler-2] Create : %v", err)
+		log.Errorf("[RoleHandler-4] Create : %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
@@ -55,7 +78,7 @@ func (r *roleHandler) CreateRole(c echo.Context) error {
 
 	err := r.roleService.CreateRole(ctx, roleEntity)
 	if err != nil {
-		log.Errorf("[RoleHandler-3] Create : %v", err)
+		log.Errorf("[RoleHandler-5] Create : %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
 		return c.JSON(http.StatusInternalServerError, resp)
@@ -74,9 +97,32 @@ func (r *roleHandler) DeleteRole(c echo.Context) error {
 		ctx  = c.Request().Context()
 	)
 
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("[RoleHandler-1] Delete : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusNotFound, resp)
+	}
+
+	err := json.Unmarshal([]byte(user), &jwtData)
+	if err != nil {
+		log.Errorf("[RoleHandler-2] Delete : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	if jwtData.RoleName != "Super Admin" {
+		log.Errorf("[RoleHandler-3] Delete : %s", "user does not have permission to delete role")
+		resp.Message = "You do not have permission to delete role"
+		resp.Data = nil
+		return c.JSON(http.StatusForbidden, resp)
+	}
+
 	roleIDString := c.Param("id")
 	if roleIDString == "" {
-		log.Errorf("[RoleHandler-1] Delete : role ID is required")
+		log.Errorf("[RoleHandler-4] Delete : role ID is required")
 		resp.Message = "Role ID is required"
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
@@ -84,7 +130,7 @@ func (r *roleHandler) DeleteRole(c echo.Context) error {
 
 	roleID, err := strconv.Atoi(roleIDString)
 	if err != nil {
-		log.Errorf("[RoleHandler-2] Delete : %v", err)
+		log.Errorf("[RoleHandler-5] Delete : %v", err)
 		resp.Message = "Invalid role ID"
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
@@ -92,7 +138,7 @@ func (r *roleHandler) DeleteRole(c echo.Context) error {
 
 	err = r.roleService.DeleteRole(ctx, int64(roleID))
 	if err != nil {
-		log.Errorf("[RoleHandler-3] Delete : %v", err)
+		log.Errorf("[RoleHandler-6] Delete : %v", err)
 		if err.Error() == "404" {
 			resp.Message = "Role not found"
 			resp.Data = nil
@@ -116,11 +162,34 @@ func (r *roleHandler) GetAllRoles(c echo.Context) error {
 		ctx      = c.Request().Context()
 	)
 
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("[RoleHandler-1] GetAll : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusNotFound, resp)
+	}
+
+	err := json.Unmarshal([]byte(user), &jwtData)
+	if err != nil {
+		log.Errorf("[RoleHandler-2] GetAll : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	if jwtData.RoleName != "Super Admin" {
+		log.Errorf("[RoleHandler-3] GetAll : %s", "user does not have permission to get all roles")
+		resp.Message = "You do not have permission to get all roles"
+		resp.Data = nil
+		return c.JSON(http.StatusForbidden, resp)
+	}
+
 	search := c.QueryParam("search")
 
 	roles, err := r.roleService.GetAllRoles(ctx, search)
 	if err != nil {
-		log.Errorf("[RoleHandler-1] GetAll : %v", err)
+		log.Errorf("[RoleHandler-4] GetAll : %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
 		return c.JSON(http.StatusInternalServerError, resp)
@@ -145,9 +214,32 @@ func (r *roleHandler) GetRoleByID(c echo.Context) error {
 		ctx  = c.Request().Context()
 	)
 
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("[RoleHandler-1] GetByID : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusNotFound, resp)
+	}
+
+	err := json.Unmarshal([]byte(user), &jwtData)
+	if err != nil {
+		log.Errorf("[RoleHandler-2] GetByID : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	if jwtData.RoleName != "Super Admin" {
+		log.Errorf("[RoleHandler-3] GetByID : %s", "user does not have permission to get role by ID")
+		resp.Message = "You do not have permission to get role by ID"
+		resp.Data = nil
+		return c.JSON(http.StatusForbidden, resp)
+	}
+
 	roleIDString := c.Param("id")
 	if roleIDString == "" {
-		log.Errorf("[RoleHandler-1] GetByID : role ID is required")
+		log.Errorf("[RoleHandler-4] GetByID : role ID is required")
 		resp.Message = "Role ID is required"
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
@@ -155,7 +247,7 @@ func (r *roleHandler) GetRoleByID(c echo.Context) error {
 
 	roleID, err := strconv.Atoi(roleIDString)
 	if err != nil {
-		log.Errorf("[RoleHandler-2] GetByID : %v", err)
+		log.Errorf("[RoleHandler-5] GetByID : %v", err)
 		resp.Message = "Invalid role ID"
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
@@ -163,7 +255,7 @@ func (r *roleHandler) GetRoleByID(c echo.Context) error {
 
 	role, err := r.roleService.GetRoleByID(ctx, int64(roleID))
 	if err != nil {
-		log.Errorf("[RoleHandler-3] GetByID : %v", err)
+		log.Errorf("[RoleHandler-6] GetByID : %v", err)
 		if err.Error() == "404" {
 			resp.Message = "Role not found"
 			resp.Data = nil
@@ -193,9 +285,32 @@ func (r *roleHandler) UpdateRole(c echo.Context) error {
 		ctx  = c.Request().Context()
 	)
 
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("[RoleHandler-1] Update : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusNotFound, resp)
+	}
+
+	err := json.Unmarshal([]byte(user), &jwtData)
+	if err != nil {
+		log.Errorf("[RoleHandler-2] Update : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	if jwtData.RoleName != "Super Admin" {
+		log.Errorf("[RoleHandler-3] Update : %s", "user does not have permission to update role")
+		resp.Message = "You do not have permission to update role"
+		resp.Data = nil
+		return c.JSON(http.StatusForbidden, resp)
+	}
+
 	roleIDString := c.Param("id")
 	if roleIDString == "" {
-		log.Errorf("[RoleHandler-1] Update : role ID is required")
+		log.Errorf("[RoleHandler-4] Update : role ID is required")
 		resp.Message = "Role ID is required"
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
@@ -203,21 +318,21 @@ func (r *roleHandler) UpdateRole(c echo.Context) error {
 
 	roleID, err := strconv.Atoi(roleIDString)
 	if err != nil {
-		log.Errorf("[RoleHandler-2] Update : %v", err)
+		log.Errorf("[RoleHandler-5] Update : %v", err)
 		resp.Message = "Invalid role ID"
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
 	}
 
 	if err := c.Bind(&req); err != nil {
-		log.Errorf("[RoleHandler-3] Update : %v", err)
+		log.Errorf("[RoleHandler-6] Update : %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
 		return c.JSON(http.StatusUnprocessableEntity, resp)
 	}
 
 	if err := c.Validate(&req); err != nil {
-		log.Errorf("[RoleHandler-4] Update : %v", err)
+		log.Errorf("[RoleHandler-7] Update : %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
@@ -230,7 +345,7 @@ func (r *roleHandler) UpdateRole(c echo.Context) error {
 
 	err = r.roleService.UpdateRole(ctx, roleEntity)
 	if err != nil {
-		log.Errorf("[RoleHandler-5] Update : %v", err)
+		log.Errorf("[RoleHandler-8] Update : %v", err)
 		if err.Error() == "404" {
 			resp.Message = "Role not found"
 			resp.Data = nil

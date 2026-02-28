@@ -63,7 +63,6 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	adminGroup.GET("/check", func(c echo.Context) error {
 		return c.String(http.StatusOK, "admin access granted")
 	})
-	adminGroup.GET("/profile", userHandler.GetProfile)
 	adminGroup.GET("/roles", roleHandler.GetAllRoles)
 	adminGroup.GET("/roles/:id", roleHandler.GetRoleByID)
 	adminGroup.POST("/roles", roleHandler.CreateRole)

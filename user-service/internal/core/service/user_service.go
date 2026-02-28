@@ -104,6 +104,7 @@ func (us *userService) VerifyToken(ctx context.Context, token string) (*entity.U
 		"logged_in":  true,
 		"created_at": time.Now().Format(time.RFC3339),
 		"token":      token,
+		"role_name":  user.RoleName,
 	}
 
 	// Marshal session data to JSON bytes for Redis storage
