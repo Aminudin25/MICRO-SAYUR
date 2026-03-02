@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"user-service/config"
@@ -30,9 +31,10 @@ type roleHandler struct {
 // CreateRole implements [RoleHandlerInterface].
 func (r *roleHandler) CreateRole(c echo.Context) error {
 	var (
-		req  = request.RoleRequest{}
-		resp = response.DefaultResponse{}
-		ctx  = c.Request().Context()
+		req     = request.RoleRequest{}
+		resp    = response.DefaultResponse{}
+		ctx     = c.Request().Context()
+		jwtData = entity.JwtUserData{}
 	)
 
 	user := c.Get("user").(string)
@@ -76,7 +78,7 @@ func (r *roleHandler) CreateRole(c echo.Context) error {
 		Name: req.Name,
 	}
 
-	err := r.roleService.CreateRole(ctx, roleEntity)
+	err = r.roleService.CreateRole(ctx, roleEntity)
 	if err != nil {
 		log.Errorf("[RoleHandler-5] Create : %v", err)
 		resp.Message = err.Error()
@@ -93,8 +95,9 @@ func (r *roleHandler) CreateRole(c echo.Context) error {
 // DeleteRole implements [RoleHandlerInterface].
 func (r *roleHandler) DeleteRole(c echo.Context) error {
 	var (
-		resp = response.DefaultResponse{}
-		ctx  = c.Request().Context()
+		resp    = response.DefaultResponse{}
+		ctx     = c.Request().Context()
+		jwtData = entity.JwtUserData{}
 	)
 
 	user := c.Get("user").(string)
@@ -160,6 +163,7 @@ func (r *roleHandler) GetAllRoles(c echo.Context) error {
 		respRole = []response.RoleResponse{}
 		resp     = response.DefaultResponse{}
 		ctx      = c.Request().Context()
+		// jwtData  = entity.JwtUserData{}
 	)
 
 	user := c.Get("user").(string)
@@ -170,20 +174,20 @@ func (r *roleHandler) GetAllRoles(c echo.Context) error {
 		return c.JSON(http.StatusNotFound, resp)
 	}
 
-	err := json.Unmarshal([]byte(user), &jwtData)
-	if err != nil {
-		log.Errorf("[RoleHandler-2] GetAll : %v", err)
-		resp.Message = err.Error()
-		resp.Data = nil
-		return c.JSON(http.StatusBadRequest, resp)
-	}
+	// err := json.Unmarshal([]byte(user), &jwtData)
+	// if err != nil {
+	// 	log.Errorf("[RoleHandler-2] GetAll : %v", err)
+	// 	resp.Message = err.Error()
+	// 	resp.Data = nil
+	// 	return c.JSON(http.StatusBadRequest, resp)
+	// }
 
-	if jwtData.RoleName != "Super Admin" {
-		log.Errorf("[RoleHandler-3] GetAll : %s", "user does not have permission to get all roles")
-		resp.Message = "You do not have permission to get all roles"
-		resp.Data = nil
-		return c.JSON(http.StatusForbidden, resp)
-	}
+	// if jwtData.RoleName != "Super Admin" {
+	// 	log.Errorf("[RoleHandler-3] GetAll : %s", "user does not have permission to get all roles")
+	// 	resp.Message = "You do not have permission to get all roles"
+	// 	resp.Data = nil
+	// 	return c.JSON(http.StatusForbidden, resp)
+	// }
 
 	search := c.QueryParam("search")
 
@@ -210,8 +214,9 @@ func (r *roleHandler) GetAllRoles(c echo.Context) error {
 // GetRoleByID implements [RoleHandlerInterface].
 func (r *roleHandler) GetRoleByID(c echo.Context) error {
 	var (
-		resp = response.DefaultResponse{}
-		ctx  = c.Request().Context()
+		resp    = response.DefaultResponse{}
+		ctx     = c.Request().Context()
+		jwtData = entity.JwtUserData{}
 	)
 
 	user := c.Get("user").(string)
@@ -280,9 +285,10 @@ func (r *roleHandler) GetRoleByID(c echo.Context) error {
 // UpdateRole implements [RoleHandlerInterface].
 func (r *roleHandler) UpdateRole(c echo.Context) error {
 	var (
-		req  = request.RoleRequest{}
-		resp = response.DefaultResponse{}
-		ctx  = c.Request().Context()
+		req     = request.RoleRequest{}
+		resp    = response.DefaultResponse{}
+		ctx     = c.Request().Context()
+		jwtData = entity.JwtUserData{}
 	)
 
 	user := c.Get("user").(string)

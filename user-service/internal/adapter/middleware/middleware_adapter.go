@@ -1,10 +1,12 @@
 package middleware
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"user-service/config"
 	"user-service/internal/adapter/handler/response"
+	"user-service/internal/core/domain/entity"
 	"user-service/internal/core/service"
 
 	"github.com/labstack/echo/v4"
@@ -50,6 +52,24 @@ func (m *middlewareAdapter) CheckToken() echo.MiddlewareFunc {
 				respErr.Data = nil
 				return c.JSON(http.StatusUnauthorized, respErr)
 			}
+
+			jwtUserData := entity.JwtUserData{}
+			err = json.Unmarshal([]byte(getSession), &jwtUserData)
+			if err != nil {
+				log.Errorf("Middleware[2] CheckToken: %s", err.Error())
+				respErr.Message = "invalid token"
+				respErr.Data = nil
+				return c.JSON(http.StatusUnauthorized, respErr)
+			}
+
+			path := c.Request().URL.Path
+			segments := strings.Split(strings.Trim(path, "/"), "/")
+			if jwtUserData.RoleName == "Customer" && segments[0] == "admin" {
+				respErr.Message = "Customers are not allowed to access admin routes"
+				respErr.Data = nil
+				return c.JSON(http.StatusForbidden, respErr)
+			}
+
 			c.Set("user", getSession)
 			return next(c)
 		}
