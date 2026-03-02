@@ -20,11 +20,47 @@ type UserRepositoryInterface interface {
 	UpdatePasswordByID(ctx context.Context, req entity.UserEntity) error
 	GetUserByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
 	UpdateDataProfile(ctx context.Context, req entity.UserEntity) error
+
+	// CustomerRepositoryInterface
+	GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, error)
 }
 
 type UserRepository struct {
 	// Add necessary fields, e.g., database connection
 	db *gorm.DB
+}
+
+// GetAllCustomers implements [UserRepositoryInterface].
+func (ur *UserRepository) GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, error) {
+	modelUsers := []model.User{}
+
+	if err := ur.db.Preload("Roles", "name = ?", "Customer").Find(&modelUsers).Error; err != nil {
+		fmt.Printf("GetAllCustomers: failed to retrieve customers: %v", err)
+		return nil, err
+	}
+
+	if len(modelUsers) < 1 {
+		err := errors.New("404")
+		log.Printf("GetAllCustomers: no customers found: %v", err)
+		return nil, err
+	}
+
+	respEntities := []entity.UserEntity{}
+	for _, modelUser := range modelUsers {
+		if len(modelUser.Roles) > 0 && modelUser.Roles[0].Name == "Customer" {
+			respEntities = append(respEntities, entity.UserEntity{
+				ID:         modelUser.ID,
+				Name:       modelUser.Name,
+				Email:      modelUser.Email,
+				RoleName:   modelUser.Roles[0].Name,
+				Phone:      modelUser.Phone,
+				Photo:      modelUser.Photo,
+				IsVerified: modelUser.IsVerified,
+			})
+		}
+	}
+
+	panic("unimplemented")
 }
 
 // UpdateDataProfile implements [UserRepositoryInterface].
