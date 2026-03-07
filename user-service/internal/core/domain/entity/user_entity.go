@@ -5,7 +5,6 @@ type UserEntity struct {
 	Name       string
 	Email      string
 	Password   string
-	RoleName   string
 	Address    string
 	Latitude   string
 	Longitude  string
@@ -13,11 +12,14 @@ type UserEntity struct {
 	Photo      string
 	IsVerified bool
 	Token      string
+	RoleName   string
+	RoleID     int64
 }
 
 type QueryStringCustomer struct {
-	Search  string
-	Page    int64
-	Limit   int64
-	OrderBy string
+	Search    string
+	Page      int64
+	Limit     int64
+	OrderBy   string
+	OrderType string
 }

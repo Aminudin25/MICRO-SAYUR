@@ -27,3 +27,16 @@ type GetProfileResponse struct {
 	Longitude string `json:"longitude"`
 	Photo     string `json:"photo"`
 }
+
+type CustomerResponse struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	Address   string `json:"address"`
+	Phone     string `json:"phone"`
+	Latitude  string `json:"latitude"`
+	Longitude string `json:"longitude"`
+	Photo     string `json:"photo"`
+	RoleName  string `json:"role_name"`
+	RoleID    int64  `json:"role_id"`
+}

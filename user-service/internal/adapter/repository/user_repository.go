@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 	"user-service/internal/core/domain/entity"
 	"user-service/internal/core/domain/model"
@@ -22,7 +23,8 @@ type UserRepositoryInterface interface {
 	UpdateDataProfile(ctx context.Context, req entity.UserEntity) error
 
 	// CustomerRepositoryInterface
-	GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, error)
+	GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, int64, int64, error)
+	GetCustomerByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
 }
 
 type UserRepository struct {
@@ -30,19 +32,65 @@ type UserRepository struct {
 	db *gorm.DB
 }
 
-// GetAllCustomers implements [UserRepositoryInterface].
-func (ur *UserRepository) GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, error) {
-	modelUsers := []model.User{}
+// GetCustomerByID implements [UserRepositoryInterface].
+func (ur *UserRepository) GetCustomerByID(ctx context.Context, userID int64) (*entity.UserEntity, error) {
+	modelUser := model.User{}
 
-	if err := ur.db.Preload("Roles", "name = ?", "Customer").Find(&modelUsers).Error; err != nil {
-		fmt.Printf("GetAllCustomers: failed to retrieve customers: %v", err)
+	if err := ur.db.Where("id = ? AND is_verified = true", userID).Preload("Roles").First(&modelUser).Error; err != nil {
+		// error jenis 1 : data tidak ditemukan
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errors.New("404")
+			log.Infof("GetCustomerByID: customer with ID %d not found", userID)
+			return nil, err
+		}
+		// error jenis 2 : error lain saat query (koneksi, syntax, dll)
+		fmt.Printf("GetCustomerByID: failed to find customer by ID %d: %v", userID, err)
 		return nil, err
+	}
+	respEntity := &entity.UserEntity{
+		ID:         modelUser.ID,
+		Name:       modelUser.Name,
+		Email:      modelUser.Email,
+		Phone:      modelUser.Phone,
+		Photo:      modelUser.Photo,
+		IsVerified: modelUser.IsVerified,
+		RoleName:   modelUser.Roles[0].Name,
+	}
+	return respEntity, nil
+}
+
+// GetAllCustomers implements [UserRepositoryInterface].
+func (ur *UserRepository) GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, int64, int64, error) {
+	modelUsers := []model.User{}
+	var countData int64
+
+	offset := (query.Page - 1) * query.Limit
+
+	sqlMain := ur.db.Preload("Roles", "name = ?", "Customer").
+		Where("name ILIKE ? OR email ILIKE ? OR phone ILIKE ?", "%"+query.Search+"%", "%"+query.Search+"%", "%"+query.Search+"%")
+
+	if err := sqlMain.Model(&modelUsers).Count(&countData).Error; err != nil {
+		log.Errorf("[UserRepository-1] GetAllCustomers: %v", err)
+		return nil, 0, 0, err
+	}
+
+	totalPages := int(math.Ceil(float64(countData) / float64(query.Limit)))
+
+	dbQuery := sqlMain.Limit(int(query.Limit)).Offset(int(offset))
+	if query.OrderBy != "" {
+		order := fmt.Sprintf("%s %s", query.OrderBy, query.OrderType)
+		dbQuery = dbQuery.Order(order)
+	}
+
+	if err := dbQuery.Find(&modelUsers).Error; err != nil {
+		log.Errorf("[UserRepository-2] GetAllCustomers: %v", err)
+		return nil, 0, 0, err
 	}
 
 	if len(modelUsers) < 1 {
 		err := errors.New("404")
 		log.Printf("GetAllCustomers: no customers found: %v", err)
-		return nil, err
+		return nil, 0, 0, err
 	}
 
 	respEntities := []entity.UserEntity{}
@@ -60,7 +108,7 @@ func (ur *UserRepository) GetAllCustomers(ctx context.Context, query entity.Quer
 		}
 	}
 
-	panic("unimplemented")
+	return respEntities, countData, int64(totalPages), nil
 }
 
 // UpdateDataProfile implements [UserRepositoryInterface].

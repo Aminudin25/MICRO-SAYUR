@@ -57,19 +57,23 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 		return c.String(200, "OK")
 	})
 
-	// define all endpoints auth here
+	// define all endpoints Admin here
 	mid := mw.NewMiddlewareAdapter(cfg, jwtService)
 	adminGroup := e.Group("/admin", mid.CheckToken())
-	adminGroup.GET("/check", func(c echo.Context) error {
-		return c.String(http.StatusOK, "admin access granted")
-	})
 	adminGroup.GET("/roles", roleHandler.GetAllRoles)
 	adminGroup.GET("/roles/:id", roleHandler.GetRoleByID)
 	adminGroup.POST("/roles", roleHandler.CreateRole)
 	adminGroup.PUT("/roles/:id", roleHandler.UpdateRole)
 	adminGroup.DELETE("/roles/:id", roleHandler.DeleteRole)
+	adminGroup.GET("/customers", userHandler.GetAllCustomers)
+	adminGroup.GET("/customers/:id", userHandler.GetCustomerByID)
 
-	// define all endpoints auth here
+	adminGroup.GET("/check", func(c echo.Context) error {
+		return c.String(http.StatusOK, "admin access granted")
+	})
+	/////////////////////////////////////////////////////////////
+
+	// define all endpoints Users here
 	authGroup := e.Group("/auth", mid.CheckToken())
 	authGroup.POST("/profile/upload-image", uploadImageHandler.UploadImage)
 	authGroup.PUT("/profile", userHandler.UpdateProfile)

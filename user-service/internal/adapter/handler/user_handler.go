@@ -9,6 +9,7 @@ import (
 	"user-service/internal/adapter/handler/response"
 	"user-service/internal/core/domain/entity"
 	"user-service/internal/core/service"
+	"user-service/utils/conv"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/gommon/log"
@@ -23,10 +24,160 @@ type UserHandlerInterface interface {
 	UpdatePassword(c echo.Context) error
 	GetProfile(c echo.Context) error
 	UpdateProfile(c echo.Context) error
+
+	// CustomerHandlerInterface
+	GetAllCustomers(c echo.Context) error
+	GetCustomerByID(c echo.Context) error
 }
 
 type userHandler struct {
 	userService service.UserServiceInterface
+}
+
+// GetCustomerByID implements [UserHandlerInterface].
+func (u *userHandler) GetCustomerByID(c echo.Context) error {
+	var (
+		resp     = response.DefaultResponse{}
+		respUser = response.CustomerResponse{}
+		ctx      = c.Request().Context()
+	)
+
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("UserHandler[1] GetAllCustomers : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusUnauthorized, resp)
+	}
+
+	idParam := c.Param("id")
+	if idParam == "" {
+		log.Errorf("UserHandler[2] GetCustomerByID : %s", "user ID is required")
+		resp.Message = "User ID is required"
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	userID, err := conv.StringToInt64(idParam)
+	if err != nil {
+		log.Errorf("UserHandler[2] GetCustomerByID : %v", err)
+		resp.Message = "Invalid user ID"
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	userData, err := u.userService.GetCustomerByID(ctx, userID)
+	if err != nil {
+		log.Errorf("UserHandler[3] GetCustomerByID : %v", err)
+		if err.Error() == "404" {
+			resp.Message = "Customer not found"
+			resp.Data = nil
+			return c.JSON(http.StatusNotFound, resp)
+		}
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusInternalServerError, resp)
+	}
+
+	respUser.ID = userData.ID
+	respUser.Name = userData.Name
+	respUser.Email = userData.Email
+	respUser.Phone = userData.Phone
+	respUser.Photo = userData.Photo
+	respUser.RoleID = userData.RoleID
+	respUser.RoleName = userData.RoleName
+
+	resp.Message = "Success get customer by ID"
+	resp.Data = respUser
+	return c.JSON(http.StatusOK, resp)
+
+}
+
+// GetAllCustomers implements [UserHandlerInterface].
+func (u *userHandler) GetAllCustomers(c echo.Context) error {
+	var (
+		resp     = response.DefaultPaginationResponse{}
+		respUser = []response.GetProfileResponse{}
+		ctx      = c.Request().Context()
+	)
+
+	user := c.Get("user").(string)
+	if user == "" {
+		log.Errorf("UserHandler[1] GetAllCustomers : %s", "user token not found")
+		resp.Message = "User not found"
+		resp.Data = nil
+		return c.JSON(http.StatusNotFound, resp)
+	}
+
+	search := c.QueryParam("search")
+	orderBy := c.QueryParam("order_by")
+	orderType := c.QueryParam("order_type")
+
+	pageString := c.QueryParam("page")
+	var page int64 = 1
+	if pageString != "" {
+		parsedPage, _ := conv.StringToInt64(pageString)
+		if parsedPage >= 1 {
+			page = parsedPage
+		}
+	}
+
+	limitString := c.QueryParam("limit")
+	var limit int64 = 10
+	if limitString != "" {
+		parsedLimit, _ := conv.StringToInt64(limitString)
+		if parsedLimit >= 1 {
+			limit = parsedLimit
+		}
+	}
+
+	reqEntity := entity.QueryStringCustomer{
+		Search:    search,
+		Page:      page,
+		Limit:     limit,
+		OrderBy:   orderBy,
+		OrderType: orderType,
+	}
+
+	results, countData, totalPages, err := u.userService.GetAllCustomers(ctx, reqEntity)
+	if err != nil {
+		log.Errorf("UserHandler[2] GetAllCustomers : %v", err)
+		if err.Error() == "404" {
+			resp.Message = "No customers found"
+			resp.Data = nil
+			return c.JSON(http.StatusNotFound, resp)
+		}
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusInternalServerError, resp)
+	}
+
+	for _, result := range results {
+		respUser = append(respUser, response.GetProfileResponse{
+			ID:    result.ID,
+			Name:  result.Name,
+			Email: result.Email,
+			Phone: result.Phone,
+			Photo: result.Photo,
+		})
+	}
+
+	resp.Message = "Success get all customers"
+	resp.Data = respUser
+	resp.Pagination = struct {
+		Page       int64 `json:"page"`
+		TotalData  int64 `json:"total_data"`
+		PerPage    int64 `json:"per_page"`
+		TotalPages int64 `json:"total_pages"`
+	}{
+		Page:       page,
+		TotalData:  countData,
+		PerPage:    limit,
+		TotalPages: totalPages,
+	}
+
+	return c.JSON(http.StatusOK, resp)
+
 }
 
 // UpdateProfile implements [UserHandlerInterface].
