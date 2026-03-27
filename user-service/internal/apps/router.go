@@ -65,8 +65,13 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	adminGroup.POST("/roles", roleHandler.CreateRole)
 	adminGroup.PUT("/roles/:id", roleHandler.UpdateRole)
 	adminGroup.DELETE("/roles/:id", roleHandler.DeleteRole)
+
+	// Customer endpoints for admin
 	adminGroup.GET("/customers", userHandler.GetAllCustomers)
 	adminGroup.GET("/customers/:id", userHandler.GetCustomerByID)
+	adminGroup.PUT("/customers/:id", userHandler.UpdateCustomerAccount)
+	adminGroup.DELETE("/customers/:id", userHandler.DeleteCustomerAccount)
+	adminGroup.POST("/customers", userHandler.CreateCustomerAccount)
 
 	adminGroup.GET("/check", func(c echo.Context) error {
 		return c.String(http.StatusOK, "admin access granted")

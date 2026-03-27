@@ -29,6 +29,8 @@ type UserServiceInterface interface {
 	GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, int64, int64, error)
 	GetCustomerByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
 	CreateCustomerAccount(ctx context.Context, req entity.UserEntity) error
+	UpdateCustomerAccount(ctx context.Context, req entity.UserEntity) error
+	DeleteCustomerAccount(ctx context.Context, userID int64) error
 }
 
 type userService struct {
@@ -36,6 +38,43 @@ type userService struct {
 	cfg                   *config.Config
 	jwtService            JwtServiceInterface
 	verificationTokenRepo repository.VerificationTokenRepositoryInterface
+}
+
+// DeleteCustomerAccount implements [UserServiceInterface].
+func (us *userService) DeleteCustomerAccount(ctx context.Context, userID int64) error {
+	return us.userRepo.DeleteCustomerAccount(ctx, userID)
+}
+
+// UpdateCustomerAccount implements [UserServiceInterface].
+func (us *userService) UpdateCustomerAccount(ctx context.Context, req entity.UserEntity) error {
+	passwordNoEncrypt := ""
+
+	if req.Password != "" {
+		passwordNoEncrypt = req.Password
+		password, err := conv.HashPassword(req.Password)
+		if err != nil {
+			log.Printf("[UserService] UpdateCustomerAccount: failed to hash password: %v", err)
+			return err
+		}
+		req.Password = password
+	}
+
+	err := us.userRepo.UpdateCustomerAccount(ctx, req)
+	if err != nil {
+		log.Printf("[UserService] UpdateCustomerAccount: failed to update customer account: %v", err)
+		return err
+	}
+
+	if passwordNoEncrypt != "" {
+		messageparam := fmt.Sprintf("Your account has been updated successfully. Your Email: %s, password is: %s", req.Email, passwordNoEncrypt)
+		err = message.PublishMessage(req.Email, messageparam, utils.NOTIF_EMAIL_UPDATE_CUSTOMER)
+		if err != nil {
+			log.Printf("[UserService] UpdateCustomerAccount: failed to publish account update message: %v", err)
+			return err
+		}
+	}
+
+	return nil
 }
 
 // CreateCustomerAccount implements [UserServiceInterface].
@@ -109,7 +148,7 @@ func (us *userService) UpdatePasswordByID(ctx context.Context, req entity.UserEn
 	err = us.userRepo.UpdatePasswordByID(ctx, req)
 	if err != nil {
 		log.Printf("[UserService-4] UpdatePassword: %v", err)
-		return nil
+		return err
 	}
 
 	return nil

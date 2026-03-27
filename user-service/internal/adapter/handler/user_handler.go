@@ -28,10 +28,138 @@ type UserHandlerInterface interface {
 	// CustomerHandlerInterface
 	GetAllCustomers(c echo.Context) error
 	GetCustomerByID(c echo.Context) error
+	CreateCustomerAccount(c echo.Context) error
+	UpdateCustomerAccount(c echo.Context) error
+	DeleteCustomerAccount(c echo.Context) error
 }
 
 type userHandler struct {
 	userService service.UserServiceInterface
+}
+
+// DeleteCustomerAccount implements [UserHandlerInterface].
+func (u *userHandler) DeleteCustomerAccount(c echo.Context) error {
+	var (
+		resp = response.DefaultResponse{}
+		ctx  = c.Request().Context()
+	)
+
+	idParamStr := c.Param("id")
+	if idParamStr == "" {
+		logrus.Errorf("UserHandler - DeleteCustomerAccount: %s", "user ID is required")
+		resp.Message = "user ID is required"
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	idParam, err := conv.StringToInt64(idParamStr)
+	if err != nil {
+		logrus.Errorf("UserHandler - DeleteCustomerAccount: %v", err)
+		resp.Message = "invalid user ID"
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	err = u.userService.DeleteCustomerAccount(ctx, idParam)
+	if err != nil {
+		logrus.Errorf("UserHandler - DeleteCustomerAccount - u.userService.DeleteCustomerAccount: %v", err)
+		if err.Error() == "404" {
+			resp.Message = "customer not found"
+			resp.Data = nil
+			return c.JSON(http.StatusNotFound, resp)
+		}
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusInternalServerError, resp)
+	}
+
+	//TODO : funct delete harus mengecek apakah customer memiliki transaksi yang sedang berjalan atau tidak, jika iya maka tidak bisa dihapus
+
+	resp.Message = "success delete customer account"
+	resp.Data = nil
+	return c.JSON(http.StatusOK, resp)
+}
+
+// UpdateCustomerAccount implements [UserHandlerInterface].
+func (u *userHandler) UpdateCustomerAccount(c echo.Context) error {
+	var (
+		req = request.CreateCustomerAccountRequest{}
+		res = response.DefaultResponse{}
+		ctx = c.Request().Context()
+	)
+
+	if err := c.Bind(&req); err != nil {
+		logrus.Errorf("UserHandler - UpdateCustomerAccount: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+
+	if err := c.Validate(req); err != nil {
+		logrus.Errorf("UserHandler - UpdateCustomerAccount: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+
+	latString := ""
+	longString := ""
+
+	if req.Latitude != 0 {
+		latString = strconv.FormatFloat(req.Latitude, 'g', -1, 64)
+	}
+
+	if req.Longitude != 0 {
+		longString = strconv.FormatFloat(req.Longitude, 'g', -1, 64)
+	}
+
+	phoneString := fmt.Sprintf("%s", req.Phone)
+
+	idParamStr := c.Param("id")
+	if idParamStr == "" {
+		logrus.Errorf("UserHandler - UpdateCustomerAccount: %s", "user ID is required")
+		res.Message = "user ID is required"
+		res.Data = nil
+		return c.JSON(http.StatusBadRequest, res)
+	}
+
+	idParam, err := conv.StringToInt64(idParamStr)
+	if err != nil {
+		logrus.Errorf("UserHandler - UpdateCustomerAccount: %v", err)
+		res.Message = "invalid user ID"
+		res.Data = nil
+		return c.JSON(http.StatusBadRequest, res)
+	}
+
+	reqEntity := entity.UserEntity{
+		ID:        idParam,
+		Name:      req.Name,
+		Email:     req.Email,
+		Address:   req.Address,
+		Phone:     phoneString,
+		Photo:     req.Photo,
+		Latitude:  latString,
+		Longitude: longString,
+		RoleID:    req.RoleID,
+	}
+
+	err = u.userService.UpdateCustomerAccount(ctx, reqEntity)
+	if err != nil {
+		logrus.Errorf("UserHandler - UpdateCustomerAccount - u.userService.UpdateCustomerAccount: %v", err)
+		if err.Error() == "404" {
+			res.Message = "customer not found"
+			res.Data = nil
+			return c.JSON(http.StatusNotFound, res)
+		}
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusInternalServerError, res)
+	}
+
+	res.Message = "success update customer account"
+	res.Data = nil
+	return c.JSON(http.StatusOK, res)
+
 }
 
 // GetCustomerByID implements [UserHandlerInterface].
@@ -474,6 +602,56 @@ func (u *userHandler) ForgetPassword(c echo.Context) error {
 	res.Message = "success send reset password link"
 	res.Data = resToken
 	return c.JSON(http.StatusOK, res)
+}
+
+// CreateCustomerAccount implements [UserHandlerInterface].
+func (u *userHandler) CreateCustomerAccount(c echo.Context) error {
+	var (
+		req = request.CreateCustomerAccountRequest{}
+		res = response.DefaultResponse{}
+		ctx = c.Request().Context()
+	)
+
+	if err := c.Bind(&req); err != nil {
+		logrus.Errorf("UserHandler - CreateCustomerAccount: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+
+	if err := c.Validate(req); err != nil {
+		logrus.Errorf("UserHandler - CreateCustomerAccount: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusUnprocessableEntity, res)
+	}
+
+	latString := strconv.FormatFloat(req.Latitude, 'g', -1, 64)
+	longString := strconv.FormatFloat(req.Longitude, 'g', -1, 64)
+
+	reqEntity := entity.UserEntity{
+		Name:      req.Name,
+		Email:     req.Email,
+		Password:  req.Password,
+		Address:   req.Address,
+		Phone:     req.Phone,
+		Photo:     req.Photo,
+		Latitude:  latString,
+		Longitude: longString,
+		RoleID:    req.RoleID,
+	}
+
+	err := u.userService.CreateCustomerAccount(ctx, reqEntity)
+	if err != nil {
+		logrus.Errorf("UserHandler - CreateCustomerAccount - u.userService.CreateCustomerAccount: %v", err)
+		res.Message = err.Error()
+		res.Data = nil
+		return c.JSON(http.StatusInternalServerError, res)
+	}
+
+	res.Message = "success create customer account"
+	res.Data = nil
+	return c.JSON(http.StatusCreated, res)
 }
 
 // CreateUserAccount implements UserHandlerInterface.

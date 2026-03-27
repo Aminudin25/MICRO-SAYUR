@@ -26,11 +26,78 @@ type UserRepositoryInterface interface {
 	GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, int64, int64, error)
 	GetCustomerByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
 	CreateCustomerAccount(ctx context.Context, req entity.UserEntity) error
+	UpdateCustomerAccount(ctx context.Context, req entity.UserEntity) error
+	DeleteCustomerAccount(ctx context.Context, userID int64) error
 }
 
 type UserRepository struct {
 	// Add necessary fields, e.g., database connection
 	db *gorm.DB
+}
+
+// DeleteCustomerAccount implements [UserRepositoryInterface].
+func (ur *UserRepository) DeleteCustomerAccount(ctx context.Context, userID int64) error {
+	modelUser := model.User{}
+
+	if err := ur.db.Where("id = ?", userID).Preload("Roles").First(&modelUser).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errors.New("404")
+			log.Printf("DeleteCustomerAccount: customer with ID %d not found: %v", userID, err)
+			return err
+		}
+		fmt.Printf("DeleteCustomerAccount: failed to find customer by ID %d: %v", userID, err)
+		return err
+	}
+
+	if err := ur.db.Delete(&modelUser).Error; err != nil {
+		fmt.Printf("DeleteCustomerAccount: failed to delete customer with ID %d: %v", userID, err)
+		return err
+	}
+	return nil
+}
+
+// UpdateCustomerAccount implements [UserRepositoryInterface].
+func (ur *UserRepository) UpdateCustomerAccount(ctx context.Context, req entity.UserEntity) error {
+	modelUser := model.User{}
+	if err := ur.db.Where("id = ?", req.ID).Preload("Roles").First(&modelUser).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errors.New("404")
+			log.Printf("UserRepository: UpdateCustomerAccount user with ID %d not found: %v", req.ID, err)
+			return err
+		}
+		fmt.Printf("UpdateCustomerAccount: failed to find user by ID %d: %v", req.ID, err)
+		return err
+	}
+
+	modelUser.Name = req.Name
+	modelUser.Email = req.Email
+	modelUser.Address = req.Address
+	modelUser.Phone = req.Phone
+	modelUser.Photo = req.Photo
+	modelUser.Latitude = req.Latitude
+	modelUser.Longitude = req.Longitude
+
+	if req.Password != "" {
+		modelUser.Password = req.Password
+	}
+
+	if req.RoleID != 0 {
+		modelRole := model.Role{}
+		if err := ur.db.Where("id = ?", req.RoleID).First(&modelRole).Error; err != nil {
+			fmt.Printf("UpdateCustomerAccount: failed to find role ID %d: %v", req.RoleID, err)
+			return err
+		}
+		if err := ur.db.Model(&modelUser).Association("Roles").Replace([]model.Role{modelRole}); err != nil {
+			fmt.Printf("UpdateCustomerAccount: failed to update role for user ID %d: %v", req.ID, err)
+			return err
+		}
+	}
+
+	if err := ur.db.Save(&modelUser).Error; err != nil {
+		fmt.Printf("UpdateCustomerAccount: failed to update customer account for ID %d: %v", req.ID, err)
+		return err
+	}
+	return nil
 }
 
 // CreateCustomerAccount implements [UserRepositoryInterface].
