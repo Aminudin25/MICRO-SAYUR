@@ -25,11 +25,41 @@ type UserRepositoryInterface interface {
 	// CustomerRepositoryInterface
 	GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, int64, int64, error)
 	GetCustomerByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
+	CreateCustomerAccount(ctx context.Context, req entity.UserEntity) error
 }
 
 type UserRepository struct {
 	// Add necessary fields, e.g., database connection
 	db *gorm.DB
+}
+
+// CreateCustomerAccount implements [UserRepositoryInterface].
+func (ur *UserRepository) CreateCustomerAccount(ctx context.Context, req entity.UserEntity) error {
+	modelRole := model.Role{}
+	if err := ur.db.Where("id = ?", req.RoleID).First(&modelRole).Error; err != nil {
+		fmt.Printf("CreateCustomerAccount: failed to find role 'Customer': %v", err)
+		return err
+	}
+
+	modeluser := model.User{
+		Name:       req.Name,
+		Email:      req.Email,
+		Phone:      req.Phone,
+		Address:    req.Address,
+		Photo:      req.Photo,
+		Latitude:   req.Latitude,
+		Longitude:  req.Longitude,
+		Password:   req.Password,
+		Roles:      []model.Role{modelRole},
+		IsVerified: true,
+	}
+
+	if err := ur.db.Create(&modeluser).Error; err != nil {
+		fmt.Printf("CreateCustomerAccount: failed to create customer account: %v", err)
+		return err
+	}
+	return nil
+
 }
 
 // GetCustomerByID implements [UserRepositoryInterface].

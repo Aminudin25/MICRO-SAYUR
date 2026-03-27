@@ -11,6 +11,7 @@ import (
 	"user-service/internal/adapter/message"
 	"user-service/internal/adapter/repository"
 	"user-service/internal/core/domain/entity"
+	"user-service/utils"
 	"user-service/utils/conv"
 
 	"github.com/google/uuid"
@@ -27,6 +28,7 @@ type UserServiceInterface interface {
 	UpdateDataProfile(ctx context.Context, req entity.UserEntity) error
 	GetAllCustomers(ctx context.Context, query entity.QueryStringCustomer) ([]entity.UserEntity, int64, int64, error)
 	GetCustomerByID(ctx context.Context, userID int64) (*entity.UserEntity, error)
+	CreateCustomerAccount(ctx context.Context, req entity.UserEntity) error
 }
 
 type userService struct {
@@ -34,6 +36,31 @@ type userService struct {
 	cfg                   *config.Config
 	jwtService            JwtServiceInterface
 	verificationTokenRepo repository.VerificationTokenRepositoryInterface
+}
+
+// CreateCustomerAccount implements [UserServiceInterface].
+func (us *userService) CreateCustomerAccount(ctx context.Context, req entity.UserEntity) error {
+	passwordNoEncrypt := req.Password
+	password, err := conv.HashPassword(req.Password)
+	if err != nil {
+		log.Printf("[UserService] CreateCustomerAccount: failed to hash password: %v", err)
+		return err
+	}
+
+	req.Password = password
+	err = us.userRepo.CreateCustomerAccount(ctx, req)
+	if err != nil {
+		log.Printf("[UserService] CreateCustomerAccount: failed to create customer account: %v", err)
+		return err
+	}
+
+	messageparam := fmt.Sprintf("Your account has been created successfully. Your Email: %s, password is: %s", req.Email, passwordNoEncrypt)
+	err = message.PublishMessage(req.Email, messageparam, utils.NOTIF_EMAIL_CREATE_CUSTOMER)
+	if err != nil {
+		log.Printf("[UserService] CreateCustomerAccount: failed to publish account creation message: %v", err)
+		return err
+	}
+	return nil
 }
 
 // GetCustomerByID implements [UserServiceInterface].
