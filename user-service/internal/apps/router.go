@@ -21,10 +21,6 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 		panic("Failed to connect to database: " + err.Error())
 	}
 
-	e.Use(middleware.CORS())
-	e.Use(middleware.Recover())
-	e.Group("/api")
-
 	// Setup custom validator
 	customValidator := validator.NewValidator()
 	en.RegisterDefaultTranslations(customValidator.Validator, customValidator.Translator)
@@ -45,6 +41,10 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	userHandler := handler.NewUserHandler(userService)
 	uploadImageHandler := handler.NewUploadImage(e, userService, cfg, storageService, jwtService)
 	roleHandler := handler.NewRoleHandler(roleService, jwtService, cfg)
+
+	e.Use(middleware.CORS())
+	e.Use(middleware.Recover())
+	e.Group("/api")
 
 	// Define all endpoints here
 	e.POST("/signin", userHandler.SignIn)
@@ -76,7 +76,6 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	adminGroup.GET("/check", func(c echo.Context) error {
 		return c.String(http.StatusOK, "admin access granted")
 	})
-	/////////////////////////////////////////////////////////////
 
 	// define all endpoints Users here
 	authGroup := e.Group("/auth", mid.CheckToken())

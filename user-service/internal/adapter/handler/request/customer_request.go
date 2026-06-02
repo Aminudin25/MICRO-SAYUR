@@ -7,7 +7,7 @@ type CreateCustomerAccountRequest struct {
 	Address   string  `json:"address"`
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
-	Phone     string  `json:"phone" validate:"required"`
 	Photo     string  `json:"photo"`
+	Phone     string  `json:"phone" validate:"required"`
 	RoleID    int64   `json:"role_id" validate:"required"`
 }

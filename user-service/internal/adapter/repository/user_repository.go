@@ -163,10 +163,15 @@ func (ur *UserRepository) GetAllCustomers(ctx context.Context, query entity.Quer
 
 	offset := (query.Page - 1) * query.Limit
 
-	sqlMain := ur.db.Preload("Roles", "name = ?", "Customer").
-		Where("name ILIKE ? OR email ILIKE ? OR phone ILIKE ?", "%"+query.Search+"%", "%"+query.Search+"%", "%"+query.Search+"%")
+	sqlMain := ur.db.Model(&modelUsers).
+		Joins("JOIN user_role ur ON ur.user_id = users.id").
+		Joins("JOIN roles r ON r.id = ur.role_id").
+		Where("r.name = ?", "Customer").
+		Where("users.name ILIKE ? OR users.email ILIKE ? OR users.phone ILIKE ?", "%"+query.Search+"%", "%"+query.Search+"%", "%"+query.Search+"%").
+		Group("users.id").
+		Preload("Roles")
 
-	if err := sqlMain.Model(&modelUsers).Count(&countData).Error; err != nil {
+	if err := sqlMain.Count(&countData).Error; err != nil {
 		log.Errorf("[UserRepository-1] GetAllCustomers: %v", err)
 		return nil, 0, 0, err
 	}

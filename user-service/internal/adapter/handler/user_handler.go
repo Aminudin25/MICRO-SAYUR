@@ -212,8 +212,6 @@ func (u *userHandler) GetCustomerByID(c echo.Context) error {
 	respUser.Email = userData.Email
 	respUser.Phone = userData.Phone
 	respUser.Photo = userData.Photo
-	respUser.RoleID = userData.RoleID
-	respUser.RoleName = userData.RoleName
 
 	resp.Message = "Success get customer by ID"
 	resp.Data = respUser
@@ -225,7 +223,7 @@ func (u *userHandler) GetCustomerByID(c echo.Context) error {
 func (u *userHandler) GetAllCustomers(c echo.Context) error {
 	var (
 		resp     = response.DefaultPaginationResponse{}
-		respUser = []response.GetProfileResponse{}
+		respUser = []response.CustomerResponse{}
 		ctx      = c.Request().Context()
 	)
 
@@ -281,7 +279,7 @@ func (u *userHandler) GetAllCustomers(c echo.Context) error {
 	}
 
 	for _, result := range results {
-		respUser = append(respUser, response.GetProfileResponse{
+		respUser = append(respUser, response.CustomerResponse{
 			ID:    result.ID,
 			Name:  result.Name,
 			Email: result.Email,
