@@ -347,8 +347,7 @@ func (u *userHandler) UpdateProfile(c echo.Context) error {
 
 	// Convert latitude and longitude to string
 	// 12.423 => 12.42
-	latString := strconv.FormatFloat(req.Latitude, 'g', -1, 64)
-	lngString := strconv.FormatFloat(req.Longitude, 'g', -1, 64)
+
 	phoneString := fmt.Sprintf("%d", req.Phone)
 
 	reqEntity := entity.UserEntity{
@@ -356,8 +355,8 @@ func (u *userHandler) UpdateProfile(c echo.Context) error {
 		Name:      req.Name,
 		Email:     req.Email,
 		Address:   req.Address,
-		Latitude:  latString,
-		Longitude: lngString,
+		Latitude:  req.Latitude,
+		Longitude: req.Longitude,
 		Phone:     phoneString,
 		Photo:     req.Photo,
 	}

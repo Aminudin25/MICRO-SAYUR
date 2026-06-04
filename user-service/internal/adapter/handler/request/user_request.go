@@ -23,11 +23,11 @@ type UpdatePasswordRequest struct {
 }
 
 type UpdateProfileRequest struct {
-	Name      string  `json:"name" validate:"required"`
-	Email     string  `json:"email" validate:"required,email"`
-	Address   string  `json:"address" validate:"required"`
-	Latitude  float64 `json:"latitude" validate:"required"`
-	Longitude float64 `json:"longitude" validate:"required"`
-	Phone     int64   `json:"phone" validate:"required"`
-	Photo     string  `json:"photo" validate:"required"`
+	Name      string `json:"name" validate:"required"`
+	Email     string `json:"email" validate:"required,email"`
+	Address   string `json:"address" validate:"required"`
+	Latitude  string `json:"latitude" validate:"required"`
+	Longitude string `json:"longitude" validate:"required"`
+	Phone     int64  `json:"phone" validate:"required"`
+	Photo     string `json:"photo" validate:"required"`
 }
