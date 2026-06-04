@@ -35,11 +35,17 @@ type Supabase struct {
 	Bucket string `json:"bucket"`
 }
 
+type Redis struct {
+	Host string `json:"host"`
+	Port string `json:"port"`
+}
+
 type Config struct {
 	App      App      `json:"app"`
 	PsqlDB   PsqlDB   `json:"psql_db"`
 	RabbitMQ RabbitMQ `json:"rabbitmq"`
 	Storage  Supabase `json:"storage"`
+	Redis    Redis    `json:"redis"`
 }
 
 func NewConfig() *Config {
@@ -72,6 +78,10 @@ func NewConfig() *Config {
 			Url:    viper.GetString("SUPABASE_STORAGE_URL"),
 			Key:    viper.GetString("SUPABASE_STORAGE_KEY"),
 			Bucket: viper.GetString("SUPABASE_STORAGE_BUCKET"),
+		},
+		Redis: Redis{
+			Host: viper.GetString("REDIS_HOST"),
+			Port: viper.GetString("REDIS_PORT"),
 		},
 	}
 }

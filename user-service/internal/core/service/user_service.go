@@ -192,7 +192,7 @@ func (us *userService) VerifyToken(ctx context.Context, token string) (*entity.U
 		return nil, err
 	}
 
-	redisConn := config.NewRedisClient()
+	redisConn := config.NewConfig().NewRedisClient()
 	err = redisConn.Set(ctx, token, sessionDataBytes, time.Hour*23).Err()
 	if err != nil {
 		log.Printf("UserService: VerifyToken failed to set session data in Redis: %v", err)
@@ -297,7 +297,7 @@ func (us *userService) SignIn(ctx context.Context, req entity.UserEntity) (*enti
 		return nil, "", err
 	}
 
-	redisConn := config.NewRedisClient()
+	redisConn := config.NewConfig().NewRedisClient()
 	err = redisConn.Set(ctx, token, sessionDataBytes, time.Hour*23).Err()
 	if err != nil {
 		log.Printf("SignIn: failed to set session data in Redis for token %s: %v", token, err)
