@@ -1,0 +1,27 @@
+APP_ENV = "development"
+APP_PORT = "8082"
+
+DATABASE_HOST = "localhost"
+DATABASE_PORT = "5432"
+DATABASE_USER = "postgres"
+DATABASE_PASSWORD = "postgres"
+DATABASE_NAME = "microsayur-user"
+DATABASE_MAX_OPEN_CONNECTIONS = "10"
+DATABASE_MAX_IDLE_CONNECTIONS = "20"
+
+JWT_SECRET_KEY = "your_jwt_secret_key"
+JWT_ISSUER = "micro-sayur"
+
+RABBITMQ_PORT = "5672"
+RABBITMQ_HOST = "localhost"
+RABBITMQ_USER = "guest"
+RABBITMQ_PASSWORD = "guest"
+
+REDIS_HOST = "localhost"
+REDIS_PORT = "6379"
+
+URL_FORGET_PASSWORD = "http://localhost:8080/reset-password"
+
+SUPABASE_STORAGE_URL = "https://ojypbsvqlpgrtuhdueob.storage.supabase.co/storage/v1"
+SUPABASE_STORAGE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9qeXBic3ZxbHBncnR1aGR1ZW9iIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NzM0MzU3MCwiZXhwIjoyMDgyOTE5NTcwfQ.KC5AQRo_Tc5PQuxQ7R9rGFs97dstsa55JvRlq8aPP-E"
+SUPABASE_STORAGE_BUCKET = "bwa-sayur"
