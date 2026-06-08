@@ -192,31 +192,38 @@ func (c *categoryRepository) GetAll(ctx context.Context, queryString entity.Quer
 
 	sqlMain := c.db.Model(&model.Category{}).Preload("Products").Where("name ILIKE ? OR status ILIKE ? OR slug ILIKE ?", "%"+queryString.Search+"%", "%"+queryString.Search+"%", "%"+queryString.Search+"%")
 
+	// hitung total data yang cocok dengan kriteria pencarian untuk keperluan pagination
 	if err := sqlMain.Count(&countData).Error; err != nil {
 		log.Errorf("[CategoryRepository-1] GetAll Categories : %v", err)
 		return nil, 0, 0, err
 	}
 
+	// hitung total halaman berdasarkan total data dan limit per halaman
+	// math.Ceil digunakan untuk membulatkan ke atas agar jika ada sisa data yang tidak cukup untuk satu halaman penuh tetap dihitung sebagai halaman tambahan
 	totalPages := int(math.Ceil(float64(countData) / float64(queryString.Limit)))
 
+	// Terapkan pagination dan sorting pada query utama untuk mengambil data kategori yang sesuai dengan kriteria pencarian, urutan, dan halaman yang diminta
 	dbQuery := sqlMain.Limit(int(queryString.Limit)).Offset(int(offset))
 	if queryString.OrderBy != "" {
 		orderType := fmt.Sprintf("%s %s", queryString.OrderBy, queryString.OrderType)
 		dbQuery = dbQuery.Order(orderType)
 	}
 
+	// Eksekusi query untuk mengambil data kategori yang sesuai dengan kriteria pencarian, urutan, dan halaman yang diminta
 	if err := dbQuery.Find(&modelCategories).Error; err != nil {
 		log.Errorf("[CategoryRepository-2] GetAll Categories : %v", err)
 		return nil, 0, 0, err
 	}
 
 	// Map model to entity
+	// Jika tidak ada data kategori yang ditemukan, kembalikan error 404
 	if len(modelCategories) < 1 {
 		err := errors.New("404")
 		log.Errorf("[CategoryRepository-3] GetAll Categories : %v", err)
 		return nil, 0, 0, err
 	}
 
+	// Map model to entity untuk setiap kategori yang ditemukan, termasuk mapping produk terkait dalam setiap kategori
 	respEntity := []entity.CategoryEntity{}
 	for _, modelCategory := range modelCategories {
 		productEntities := []entity.ProductEntity{}
