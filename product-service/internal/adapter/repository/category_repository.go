@@ -14,11 +14,11 @@ import (
 
 type CategoryRepositoryInterface interface {
 	GetAll(ctx context.Context, queryString entity.QueryStringEntity) ([]entity.CategoryEntity, int64, int64, error)
-	GetBySlug(ctx context.Context, slug string) (*entity.CategoryEntity, error)
 	GetByID(ctx context.Context, id int64) (*entity.CategoryEntity, error)
+	GetBySlug(ctx context.Context, slug string) (*entity.CategoryEntity, error)
+	Create(ctx context.Context, categoryEntity entity.CategoryEntity) error
+	Update(ctx context.Context, categoryEntity entity.CategoryEntity) error
 	Delete(ctx context.Context, id int64) error
-	Update(ctx context.Context, categoryEntity *entity.CategoryEntity) (*entity.CategoryEntity, error)
-	Create(ctx context.Context, categoryEntity *entity.CategoryEntity) (*entity.CategoryEntity, error)
 }
 
 type categoryRepository struct {
@@ -54,7 +54,7 @@ func (c *categoryRepository) GetByID(ctx context.Context, id int64) (*entity.Cat
 }
 
 // Create implements [CategoryRepositoryInterface].
-func (c *categoryRepository) Create(ctx context.Context, categoryEntity *entity.CategoryEntity) (*entity.CategoryEntity, error) {
+func (c *categoryRepository) Create(ctx context.Context, categoryEntity entity.CategoryEntity) error {
 	modelCategory := model.Category{}
 
 	modelCategory.ParentID = categoryEntity.ParentID
@@ -66,20 +66,10 @@ func (c *categoryRepository) Create(ctx context.Context, categoryEntity *entity.
 
 	if err := c.db.Create(&modelCategory).Error; err != nil {
 		log.Errorf("[CategoryRepository] Create : %v", err)
-		return nil, err
+		return err
 	}
 
-	respEntity := &entity.CategoryEntity{
-		ID:          modelCategory.ID,
-		ParentID:    modelCategory.ParentID,
-		Name:        modelCategory.Name,
-		Icon:        modelCategory.Icon,
-		Slug:        modelCategory.Slug,
-		Status:      modelCategory.Status,
-		Description: modelCategory.Description,
-	}
-
-	return respEntity, nil
+	return nil
 }
 
 // Delete implements [CategoryRepositoryInterface].
@@ -114,7 +104,7 @@ func (c *categoryRepository) Delete(ctx context.Context, id int64) error {
 }
 
 // Update implements [CategoryRepositoryInterface].
-func (c *categoryRepository) Update(ctx context.Context, categoryEntity *entity.CategoryEntity) (*entity.CategoryEntity, error) {
+func (c *categoryRepository) Update(ctx context.Context, categoryEntity entity.CategoryEntity) error {
 	category := model.Category{}
 
 	query := c.db.Where("id = ?", categoryEntity.ID).Preload("Products").First(&category)
@@ -122,10 +112,10 @@ func (c *categoryRepository) Update(ctx context.Context, categoryEntity *entity.
 		if errors.Is(query.Error, gorm.ErrRecordNotFound) {
 			err := errors.New("404")
 			log.Errorf("[CategoryRepository] Update : %v", err)
-			return nil, err
+			return err
 		}
 		log.Errorf("[CategoryRepository] Update : %v", query.Error)
-		return nil, query.Error
+		return query.Error
 	}
 
 	category.ParentID = categoryEntity.ParentID
@@ -138,20 +128,10 @@ func (c *categoryRepository) Update(ctx context.Context, categoryEntity *entity.
 	saveQuery := c.db.Save(&category)
 	if saveQuery.Error != nil {
 		log.Errorf("[CategoryRepository] Update : %v", saveQuery.Error)
-		return nil, saveQuery.Error
+		return saveQuery.Error
 	}
 
-	respEntity := &entity.CategoryEntity{
-		ID:          category.ID,
-		ParentID:    category.ParentID,
-		Name:        category.Name,
-		Icon:        category.Icon,
-		Slug:        category.Slug,
-		Status:      category.Status,
-		Description: category.Description,
-	}
-
-	return respEntity, nil
+	return nil
 }
 
 // GetBySlug implements [CategoryRepositoryInterface].
