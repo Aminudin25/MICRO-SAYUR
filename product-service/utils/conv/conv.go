@@ -1,6 +1,9 @@
 package conv
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // generateSlug digunakan untuk mengubah nama kategori menjadi slug yang dapat digunakan dalam URL.
 // Contohnya, jika nama kategori adalah "Elektronik", maka slug yang dihasilkan akan menjadi "elektronik".
@@ -10,4 +13,12 @@ func GenerateSlug(name string) string {
 	slug = strings.ReplaceAll(slug, " ", "-")
 
 	return slug
+}
+
+func StringToInt64(s string) (int64, error) {
+	newData, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	return newData, nil
 }
