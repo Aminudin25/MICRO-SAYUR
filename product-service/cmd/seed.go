@@ -3,6 +3,7 @@ package cmd
 import (
 	"log"
 	"product-service/config"
+	"product-service/database/seeds"
 
 	"github.com/spf13/cobra"
 )
@@ -24,13 +25,7 @@ var seedCmd = &cobra.Command{
 
 		log.Println("Running seeders...")
 
-		// Run role seeder
-		log.Println("Seeding roles...")
-		// seeds.SeedRole(gormDB)
-
-		// Run admin seeder
-		log.Println("Seeding admin user...")
-		// seeds.SeedAdmin(gormDB)
+		seeds.SeedCategory(gormDB)
 
 		log.Println("All seeders completed successfully!")
 	},

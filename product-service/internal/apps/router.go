@@ -6,7 +6,6 @@ import (
 	"product-service/internal/adapter/repository"
 	"product-service/internal/core/service"
 
-	"github.com/labstack/echo/middleware"
 	"github.com/labstack/echo/v4"
 )
 
@@ -22,15 +21,11 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 
 	// Inisialisasi Repository
 	categoryRepository := repository.NewCategoryRepository(db.DB)
-
 	// Inisialisasi Service
 	categoryService := service.NewCategoryService(categoryRepository)
-
 	// Inisialisasi Handler
 	categoryHandler := handler.NewCategoryHandler(categoryService)
 
-	e.Use(middleware.CORS())
-	e.Use(middleware.Recover())
 	e.Group("/api")
 
 	// check API
@@ -39,5 +34,11 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	})
 
 	// endpoint Admin
+	e.GET("/categories", categoryHandler.GetAllAdmin)
+	e.GET("/categories/:id", categoryHandler.GetByIDAdmin)
+	e.GET("/categories/:slug/slug", categoryHandler.GetBySlugAdmin)
+	e.POST("/categories", categoryHandler.CreateCategory)
+	e.PUT("/categories/:id", categoryHandler.UpdateCategory)
+	e.DELETE("/categories/:id", categoryHandler.DeleteCategory)
 
 }

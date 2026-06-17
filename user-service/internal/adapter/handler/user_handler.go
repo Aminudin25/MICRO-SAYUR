@@ -459,7 +459,7 @@ func (u *userHandler) UpdatePassword(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, resp)
 	}
 
-	if err = c.Validate(req); err != nil {
+	if err := c.Validate(req); err != nil {
 		logrus.Errorf("UserHandler - UpdatePassword: %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
@@ -467,7 +467,7 @@ func (u *userHandler) UpdatePassword(c echo.Context) error {
 	}
 
 	if req.PasswordNew != req.PasswordConfirm {
-		logrus.Errorf("UserHandler - UpdatePassword: %v", err)
+		logrus.Errorf("UserHandler - UpdatePassword: new password and confirm password does not match")
 		resp.Message = "new password and confirm password does not match"
 		resp.Data = nil
 		return c.JSON(http.StatusUnprocessableEntity, resp)
@@ -478,7 +478,7 @@ func (u *userHandler) UpdatePassword(c echo.Context) error {
 		Token:    tokenString,
 	}
 
-	err = u.userService.UpdatePasswordByID(ctx, reqEntity)
+	err := u.userService.UpdatePasswordByID(ctx, reqEntity)
 	if err != nil {
 		logrus.Errorf("[UserHandler-5] UpdatePassword: %v", err)
 		if err.Error() == "404" {
@@ -564,13 +564,13 @@ func (u *userHandler) ForgetPassword(c echo.Context) error {
 		ctx      = c.Request().Context()
 	)
 
-	if err = c.Bind(&req); err != nil {
+	if err := c.Bind(&req); err != nil {
 		logrus.Errorf("UserHandler - ForgetPassword: %v", err)
 		res.Message = err.Error()
 		res.Data = nil
 		return c.JSON(http.StatusUnprocessableEntity, res)
 	}
-	if err = c.Validate(req); err != nil {
+	if err := c.Validate(req); err != nil {
 		logrus.Errorf("UserHandler - ForgetPassword: %v", err)
 		res.Message = err.Error()
 		res.Data = nil
@@ -659,14 +659,14 @@ func (u *userHandler) CreateUserAccount(c echo.Context) error {
 		ctx = c.Request().Context()
 	)
 
-	if err = c.Bind(&req); err != nil {
+	if err := c.Bind(&req); err != nil {
 		logrus.Errorf("UserHandler - CreateUserAccount: %v", err)
 		res.Message = err.Error()
 		res.Data = nil
 		return c.JSON(http.StatusUnprocessableEntity, res)
 	}
 
-	if err = c.Validate(req); err != nil {
+	if err := c.Validate(req); err != nil {
 		logrus.Errorf("UserHandler - CreateUserAccount: %v", err)
 		res.Message = err.Error()
 		res.Data = nil
@@ -686,7 +686,7 @@ func (u *userHandler) CreateUserAccount(c echo.Context) error {
 		Password: req.Password,
 	}
 
-	err = u.userService.CreateUserAccont(ctx, reqEntity)
+	err := u.userService.CreateUserAccont(ctx, reqEntity)
 	if err != nil {
 		logrus.Errorf("UserHandler - CreateUserAccount - u.userService.CreateUserAccont: %v", err)
 		res.Message = err.Error()
@@ -698,8 +698,6 @@ func (u *userHandler) CreateUserAccount(c echo.Context) error {
 	return c.JSON(http.StatusCreated, res)
 }
 
-var err error
-
 // SignIn implements UserHandlerInterface.
 func (u *userHandler) SignIn(c echo.Context) error {
 
@@ -710,14 +708,14 @@ func (u *userHandler) SignIn(c echo.Context) error {
 		ctx        = c.Request().Context()
 	)
 
-	if err = c.Bind(&req); err != nil {
+	if err := c.Bind(&req); err != nil {
 		logrus.Errorf("UserHandler - SignIn - c.Bind: %v", err)
 		res.Message = err.Error()
 		res.Data = nil
 		return c.JSON(http.StatusUnprocessableEntity, res)
 	}
 
-	if err = c.Validate(req); err != nil {
+	if err := c.Validate(req); err != nil {
 		logrus.Errorf("UserHandler - SignIn - c.Validate: %v", err)
 		res.Message = err.Error()
 		res.Data = nil
