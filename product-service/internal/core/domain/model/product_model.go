@@ -47,6 +47,8 @@ type Product struct {
 	// Status adalah status produk (aktif, nonaktif, draft, dll) untuk menentukan apakah produk bisa ditampilkan
 	Status string `gorm:"index"`
 
+	Category Category `gorm:"foreignKey:Slug; references:CategorySlug"`
+
 	// CreatedAt adalah timestamp kapan produk pertama kali dibuat/ditambahkan ke database
 	CreatedAt time.Time
 

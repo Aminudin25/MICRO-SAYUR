@@ -8,7 +8,7 @@ type Category struct {
 	Name        string
 	Icon        string
 	Slug        string `gorm:"index"`
-	Status      string `gorm:"index"`
+	Status      bool   `gorm:"index"`
 	Description string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time

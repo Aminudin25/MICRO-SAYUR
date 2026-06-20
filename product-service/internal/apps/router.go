@@ -3,10 +3,14 @@ package apps
 import (
 	"product-service/config"
 	"product-service/internal/adapter/handler"
+	mw "product-service/internal/adapter/middleware"
 	"product-service/internal/adapter/repository"
 	"product-service/internal/core/service"
+	"product-service/utils/validator"
 
+	"github.com/go-playground/validator/v10/translations/en"
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
 )
 
 func SetupRouter(e *echo.Echo, cfg *config.Config) {
@@ -18,6 +22,9 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	}
 
 	// Setup custom validator
+	customValidator := validator.NewValidator()
+	en.RegisterDefaultTranslations(customValidator.Validator, customValidator.Translator)
+	e.Validator = customValidator
 
 	// Inisialisasi Repository
 	categoryRepository := repository.NewCategoryRepository(db.DB)
@@ -26,6 +33,8 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 	// Inisialisasi Handler
 	categoryHandler := handler.NewCategoryHandler(categoryService)
 
+	e.Use(middleware.CORS())
+	e.Use(middleware.Recover())
 	e.Group("/api")
 
 	// check API
@@ -33,12 +42,14 @@ func SetupRouter(e *echo.Echo, cfg *config.Config) {
 		return c.String(200, "OK")
 	})
 
+	mid := mw.NewMiddlewareAdapter(cfg)
 	// endpoint Admin
-	e.GET("/categories", categoryHandler.GetAllAdmin)
-	e.GET("/categories/:id", categoryHandler.GetByIDAdmin)
-	e.GET("/categories/:slug/slug", categoryHandler.GetBySlugAdmin)
-	e.POST("/categories", categoryHandler.CreateCategory)
-	e.PUT("/categories/:id", categoryHandler.UpdateCategory)
-	e.DELETE("/categories/:id", categoryHandler.DeleteCategory)
+	adminGroup := e.Group("/admin", mid.CheckToken())
+	adminGroup.GET("/categories", categoryHandler.GetAllAdmin)
+	adminGroup.GET("/categories/:id", categoryHandler.GetByIDAdmin)
+	adminGroup.GET("/categories/:slug/slug", categoryHandler.GetBySlugAdmin)
+	adminGroup.POST("/categories", categoryHandler.CreateCategory)
+	adminGroup.PUT("/categories/:id", categoryHandler.UpdateCategory)
+	adminGroup.DELETE("/categories/:id", categoryHandler.DeleteCategory)
 
 }

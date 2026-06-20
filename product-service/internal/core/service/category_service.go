@@ -32,8 +32,10 @@ func (c *categoryService) Create(ctx context.Context, req entity.CategoryEntity)
 	convSlug := conv.GenerateSlug(req.Name)
 	existingCategory, err := c.categoryRepository.GetBySlug(ctx, convSlug)
 	if err != nil {
-		log.Errorf("[CategoryService-1] CreateCategory : %v", err)
-		return err
+		if err.Error() != "404" {
+			log.Errorf("[CategoryService-1] CreateCategory : %v", err)
+			return err
+		}
 	}
 
 	if existingCategory != nil {
@@ -109,7 +111,58 @@ func (c *categoryService) Update(ctx context.Context, categoryEntity entity.Cate
 
 // GetAll implements [CategoryServiceInterface].
 func (c *categoryService) GetAll(ctx context.Context, queryString entity.QueryStringEntity) ([]entity.CategoryEntity, int64, int64, error) {
-	return c.categoryRepository.GetAll(ctx, queryString)
+
+	if queryString.Page == 0 {
+		queryString.Page = 1
+	}
+
+	if queryString.Limit == 0 {
+		queryString.Limit = 10
+	}
+
+	modelCategories, countData, totalPages, err := c.categoryRepository.GetAll(ctx, queryString)
+	if err != nil {
+		log.Errorf("[CategoryService-1] GetAllAdmin : %v", err)
+		return nil, 0, 0, err
+	}
+
+	if len(modelCategories) == 0 {
+		return []entity.CategoryEntity{}, 0, 0, nil
+	}
+
+	// 4. Mapping + transform — business logic
+	respEntity := []entity.CategoryEntity{}
+	for _, m := range modelCategories {
+		productEntities := []entity.ProductEntity{}
+		for _, p := range m.Products {
+			productEntities = append(productEntities, entity.ProductEntity{
+				ID:           p.ID,
+				CategorySlug: p.CategorySlug,
+				ParentID:     p.ParentID,
+				Name:         p.Name,
+				Image:        p.Image,
+			})
+		}
+
+		// Convert bool → string ada di sini, bukan di repository
+		status := "Published"
+		if !m.Status {
+			status = "Unpublished"
+		}
+
+		respEntity = append(respEntity, entity.CategoryEntity{
+			ID:          m.ID,
+			ParentID:    m.ParentID,
+			Name:        m.Name,
+			Icon:        m.Icon,
+			Slug:        m.Slug,
+			Status:      status,
+			Description: m.Description,
+			Products:    productEntities,
+		})
+	}
+
+	return respEntity, countData, totalPages, nil
 }
 
 func NewCategoryService(categoryRepository repository.CategoryRepositoryInterface) CategoryServiceInterface {

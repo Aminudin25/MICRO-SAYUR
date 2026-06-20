@@ -15,4 +15,16 @@ type ProductEntity struct {
 	Variant      int
 	Status       string
 	CategoryName string
+	Child        []ProductEntity
+}
+
+type QueryStringProduct struct {
+	Search       string
+	Page         int
+	Limit        int
+	OrderBy      string
+	OrderType    string
+	CategorySlug string
+	StartPrice   int64
+	EndPrice     int64
 }

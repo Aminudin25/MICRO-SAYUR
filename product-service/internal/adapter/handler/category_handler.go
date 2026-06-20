@@ -138,20 +138,29 @@ func (ch *categoryHandler) UpdateCategory(c echo.Context) error {
 	}
 
 	if err := c.Bind(&req); err != nil {
-		logrus.Errorf("CategoryHandler-1 : CreateCategoryAdmin : %v", err)
+		logrus.Errorf("CategoryHandler-2 : CreateCategoryAdmin : %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
 	}
 
 	if err := c.Validate(req); err != nil {
-		logrus.Errorf("[CategoryHandler-2] CreateCategory : %v", err)
+		logrus.Errorf("[CategoryHandler-3] CreateCategory : %v", err)
+		resp.Message = err.Error()
+		resp.Data = nil
+		return c.JSON(http.StatusBadRequest, resp)
+	}
+
+	categoryID, err := strconv.Atoi(idString)
+	if err != nil {
+		logrus.Errorf("[CategoryHandler-4] CreateCategory : %v", err)
 		resp.Message = err.Error()
 		resp.Data = nil
 		return c.JSON(http.StatusBadRequest, resp)
 	}
 
 	updateCategory := entity.CategoryEntity{
+		ID:          int64(categoryID),
 		Name:        req.Name,
 		Icon:        req.Icon,
 		Status:      req.Status,

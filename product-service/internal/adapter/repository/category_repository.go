@@ -13,7 +13,7 @@ import (
 )
 
 type CategoryRepositoryInterface interface {
-	GetAll(ctx context.Context, queryString entity.QueryStringEntity) ([]entity.CategoryEntity, int64, int64, error)
+	GetAll(ctx context.Context, queryString entity.QueryStringEntity) ([]model.Category, int64, int64, error)
 	GetByID(ctx context.Context, id int64) (*entity.CategoryEntity, error)
 	GetBySlug(ctx context.Context, slug string) (*entity.CategoryEntity, error)
 	Create(ctx context.Context, categoryEntity entity.CategoryEntity) error
@@ -40,13 +40,18 @@ func (c *categoryRepository) GetByID(ctx context.Context, id int64) (*entity.Cat
 		return nil, query.Error
 	}
 
+	status := "Published"
+	if modelCategory.Status == false {
+		status = "Unpablished"
+	}
+
 	respEntity := &entity.CategoryEntity{
 		ID:          modelCategory.ID,
 		ParentID:    modelCategory.ParentID,
 		Name:        modelCategory.Name,
 		Icon:        modelCategory.Icon,
 		Slug:        modelCategory.Slug,
-		Status:      modelCategory.Status,
+		Status:      status,
 		Description: modelCategory.Description,
 	}
 
@@ -57,11 +62,16 @@ func (c *categoryRepository) GetByID(ctx context.Context, id int64) (*entity.Cat
 func (c *categoryRepository) Create(ctx context.Context, categoryEntity entity.CategoryEntity) error {
 	modelCategory := model.Category{}
 
+	status := true
+	if categoryEntity.Status == "Unpablished" {
+		status = false
+	}
+
 	modelCategory.ParentID = categoryEntity.ParentID
 	modelCategory.Name = categoryEntity.Name
 	modelCategory.Icon = categoryEntity.Icon
 	modelCategory.Slug = categoryEntity.Slug
-	modelCategory.Status = categoryEntity.Status
+	modelCategory.Status = status
 	modelCategory.Description = categoryEntity.Description
 
 	if err := c.db.Create(&modelCategory).Error; err != nil {
@@ -118,11 +128,16 @@ func (c *categoryRepository) Update(ctx context.Context, categoryEntity entity.C
 		return query.Error
 	}
 
+	status := true
+	if categoryEntity.Status == "Unpablished" {
+		status = false
+	}
+
 	category.ParentID = categoryEntity.ParentID
 	category.Name = categoryEntity.Name
 	category.Icon = categoryEntity.Icon
 	category.Slug = categoryEntity.Slug
-	category.Status = categoryEntity.Status
+	category.Status = status
 	category.Description = categoryEntity.Description
 
 	saveQuery := c.db.Save(&category)
@@ -149,13 +164,18 @@ func (c *categoryRepository) GetBySlug(ctx context.Context, slug string) (*entit
 		return nil, query.Error
 	}
 
+	status := "Published"
+	if modelCategory.Status == false {
+		status = "Unpablished"
+	}
+
 	respEntity := &entity.CategoryEntity{
 		ID:          modelCategory.ID,
 		ParentID:    modelCategory.ParentID,
 		Name:        modelCategory.Name,
 		Icon:        modelCategory.Icon,
 		Slug:        modelCategory.Slug,
-		Status:      modelCategory.Status,
+		Status:      status,
 		Description: modelCategory.Description,
 	}
 
@@ -163,14 +183,18 @@ func (c *categoryRepository) GetBySlug(ctx context.Context, slug string) (*entit
 }
 
 // GetAll implements [CategoryRepositoryInterface].
-func (c *categoryRepository) GetAll(ctx context.Context, queryString entity.QueryStringEntity) ([]entity.CategoryEntity, int64, int64, error) {
+func (c *categoryRepository) GetAll(ctx context.Context, queryString entity.QueryStringEntity) ([]model.Category, int64, int64, error) {
 	modelCategories := []model.Category{}
 	var countData int64
 
 	// Build query with search, pagination, and sorting
 	offset := (queryString.Page - 1) * queryString.Limit
 
-	sqlMain := c.db.Model(&model.Category{}).Preload("Products").Where("name ILIKE ? OR status ILIKE ? OR slug ILIKE ?", "%"+queryString.Search+"%", "%"+queryString.Search+"%", "%"+queryString.Search+"%")
+	sqlMain := c.db.Model(&model.Category{}).
+		Preload("Products").
+		Where("name ILIKE ? OR slug ILIKE ?",
+			"%"+queryString.Search+"%",
+			"%"+queryString.Search+"%")
 
 	// hitung total data yang cocok dengan kriteria pencarian untuk keperluan pagination
 	if err := sqlMain.Count(&countData).Error; err != nil {
@@ -195,42 +219,7 @@ func (c *categoryRepository) GetAll(ctx context.Context, queryString entity.Quer
 		return nil, 0, 0, err
 	}
 
-	// Map model to entity
-	// Jika tidak ada data kategori yang ditemukan, kembalikan error 404
-	if len(modelCategories) < 1 {
-		err := errors.New("404")
-		log.Errorf("[CategoryRepository-3] GetAll Categories : %v", err)
-		return nil, 0, 0, err
-	}
-
-	// Map model to entity untuk setiap kategori yang ditemukan, termasuk mapping produk terkait dalam setiap kategori
-	respEntity := []entity.CategoryEntity{}
-	for _, modelCategory := range modelCategories {
-		productEntities := []entity.ProductEntity{}
-		for _, modelProduct := range modelCategory.Products {
-			productEntity := entity.ProductEntity{
-				ID:           modelProduct.ID,
-				CategorySlug: modelProduct.CategorySlug,
-				ParentID:     modelProduct.ParentID,
-				Name:         modelProduct.Name,
-				Image:        modelProduct.Image,
-			}
-			productEntities = append(productEntities, productEntity)
-		}
-		categoryEntity := entity.CategoryEntity{
-			ID:          modelCategory.ID,
-			ParentID:    modelCategory.ParentID,
-			Name:        modelCategory.Name,
-			Icon:        modelCategory.Icon,
-			Slug:        modelCategory.Slug,
-			Status:      modelCategory.Status,
-			Description: modelCategory.Description,
-			Products:    productEntities,
-		}
-		respEntity = append(respEntity, categoryEntity)
-	}
-
-	return respEntity, countData, int64(totalPages), nil
+	return modelCategories, countData, int64(totalPages), nil
 }
 
 func NewCategoryRepository(db *gorm.DB) CategoryRepositoryInterface {

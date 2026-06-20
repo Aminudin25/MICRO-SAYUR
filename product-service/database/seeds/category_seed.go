@@ -20,7 +20,7 @@ func SeedCategory(db *gorm.DB) {
 		Name:        "Sayuran",
 		Icon:        "",
 		Slug:        "sayuran",
-		Status:      "",
+		Status:      true,
 		Description: "category seeder",
 	}
 
